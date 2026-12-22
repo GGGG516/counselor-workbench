@@ -1,0 +1,242 @@
+/* =========================================================
+   韩老师的辅导员工作台 · 设计系统（遵循 unslop 规范）
+   原则：极低饱和中性底面 + 清晰三阶文本对比 + 单一克制强调色
+   + 4px 栅格 + 嵌套圆角 + 统一缓动曲线 + CJK 中文排版优化
+   ========================================================= */
+
+:root {
+  --wb-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --wb-dur-fast: 140ms;
+  --wb-dur-mid: 200ms;
+
+  --wb-radius-panel: 12px;
+  --wb-radius-control: 8px;
+  --wb-radius-tag: 6px;
+
+  --wb-font-sans: "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+  --wb-font-mono: "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* 语义色（克制降饱和，融入任意中性体系） */
+  --wb-semantic-ok: #15803D;
+  --wb-semantic-ok-bg: #F0FDF4;
+  --wb-semantic-warn: #B45309;
+  --wb-semantic-warn-bg: #FFFBEB;
+  --wb-semantic-danger: #B91C1C;
+  --wb-semantic-danger-bg: #FEF2F2;
+}
+
+/* 1. 清雅书院（默认）：极淡冷白中性底面 + 深靛蓝单一强调色 */
+:root,
+[data-theme="academic-blue"] {
+  --wb-bg-page: #F6F7F9;
+  --wb-bg-sidebar: #FFFFFF;
+  --wb-bg-sidebar-hover: #F1F3F6;
+  --wb-bg-sidebar-active: #EDF2F7;
+  --wb-bg-card: #FFFFFF;
+  --wb-bg-soft: #F7F8FA;
+  --wb-bg-header: rgba(246, 247, 249, 0.92);
+
+  --wb-primary: #1E4E79;
+  --wb-primary-hover: #173D60;
+  --wb-primary-soft: #EDF3F9;
+  --wb-accent: #2E6DA4;
+
+  --wb-text-primary: #111827;
+  --wb-text-secondary: #4B5563;
+  --wb-text-muted: #6B7280;
+
+  --wb-border: rgba(17, 24, 39, 0.08);
+  --wb-border-strong: rgba(17, 24, 39, 0.16);
+  --wb-shadow-sm: 0 1px 2px rgba(17, 24, 39, 0.04);
+  --wb-shadow-md: 0 4px 12px rgba(17, 24, 39, 0.06);
+
+  --el-color-primary: #1E4E79;
+  --el-color-primary-light-3: #467199;
+  --el-color-primary-light-5: #7295B5;
+  --el-color-primary-light-7: #A2BBD2;
+  --el-color-primary-light-8: #BDD0E1;
+  --el-color-primary-light-9: #EDF3F9;
+  --el-color-primary-dark-2: #173D60;
+  --el-bg-color: #FFFFFF;
+  --el-bg-color-page: #F6F7F9;
+  --el-border-color: rgba(17, 24, 39, 0.14);
+  --el-border-color-light: rgba(17, 24, 39, 0.08);
+  --el-border-radius-base: 8px;
+  --el-text-color-primary: #111827;
+  --el-text-color-regular: #374151;
+  --el-text-color-secondary: #6B7280;
+}
+
+/* 2. 暖棕手账：温润宣纸中性灰白 + 焦糖棕单一强调色 */
+[data-theme="warm-brown"] {
+  --wb-bg-page: #F7F5F2;
+  --wb-bg-sidebar: #FCFBF9;
+  --wb-bg-sidebar-hover: #F2EEE8;
+  --wb-bg-sidebar-active: #EDE6DD;
+  --wb-bg-card: #FFFFFF;
+  --wb-bg-soft: #F8F6F2;
+  --wb-bg-header: rgba(247, 245, 242, 0.92);
+
+  --wb-primary: #7C4A2D;
+  --wb-primary-hover: #633A22;
+  --wb-primary-soft: #F4ECE4;
+  --wb-accent: #A56942;
+
+  --wb-text-primary: #1F1B16;
+  --wb-text-secondary: #574E45;
+  --wb-text-muted: #73685D;
+
+  --wb-border: rgba(31, 27, 22, 0.08);
+  --wb-border-strong: rgba(31, 27, 22, 0.16);
+  --wb-shadow-sm: 0 1px 2px rgba(31, 27, 22, 0.04);
+  --wb-shadow-md: 0 4px 12px rgba(31, 27, 22, 0.06);
+
+  --el-color-primary: #7C4A2D;
+  --el-color-primary-light-3: #996E54;
+  --el-color-primary-light-5: #B5927D;
+  --el-color-primary-light-7: #D1B8A9;
+  --el-color-primary-light-8: #E0CEC3;
+  --el-color-primary-light-9: #F4ECE4;
+  --el-color-primary-dark-2: #633A22;
+  --el-bg-color: #FFFFFF;
+  --el-bg-color-page: #F7F5F2;
+  --el-border-color: rgba(31, 27, 22, 0.14);
+  --el-border-color-light: rgba(31, 27, 22, 0.08);
+  --el-border-radius-base: 8px;
+  --el-text-color-primary: #1F1B16;
+  --el-text-color-regular: #433B33;
+  --el-text-color-secondary: #73685D;
+}
+
+/* 3. 青瓷静谧：微青中性素灰白 + 青瓷黛绿单一强调色 */
+[data-theme="celadon-green"] {
+  --wb-bg-page: #F5F7F6;
+  --wb-bg-sidebar: #FBFCFB;
+  --wb-bg-sidebar-hover: #EEF2F0;
+  --wb-bg-sidebar-active: #E6EFEA;
+  --wb-bg-card: #FFFFFF;
+  --wb-bg-soft: #F6F8F7;
+  --wb-bg-header: rgba(245, 247, 246, 0.92);
+
+  --wb-primary: #2D5F50;
+  --wb-primary-hover: #224A3E;
+  --wb-primary-soft: #E9F2EE;
+  --wb-accent: #427D6B;
+
+  --wb-text-primary: #16221E;
+  --wb-text-secondary: #485A53;
+  --wb-text-muted: #647770;
+
+  --wb-border: rgba(22, 34, 30, 0.08);
+  --wb-border-strong: rgba(22, 34, 30, 0.16);
+  --wb-shadow-sm: 0 1px 2px rgba(22, 34, 30, 0.04);
+  --wb-shadow-md: 0 4px 12px rgba(22, 34, 30, 0.06);
+
+  --el-color-primary: #2D5F50;
+  --el-color-primary-light-3: #528072;
+  --el-color-primary-light-5: #7DA297;
+  --el-color-primary-light-7: #ACC4BC;
+  --el-color-primary-light-8: #C7D8D2;
+  --el-color-primary-light-9: #E9F2EE;
+  --el-color-primary-dark-2: #224A3E;
+  --el-bg-color: #FFFFFF;
+  --el-bg-color-page: #F5F7F6;
+  --el-border-color: rgba(22, 34, 30, 0.14);
+  --el-border-color-light: rgba(22, 34, 30, 0.08);
+  --el-border-radius-base: 8px;
+  --el-text-color-primary: #16221E;
+  --el-text-color-regular: #344740;
+  --el-text-color-secondary: #647770;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body, #app {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  font-family: var(--wb-font-sans);
+  font-size: 14px;
+  line-height: 1.6;
+  line-break: strict;
+  background-color: var(--wb-bg-page);
+  color: var(--wb-text-primary);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4 {
+  text-wrap: balance;
+  font-style: normal;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.wb-card {
+  background: var(--wb-bg-card);
+  border: 1px solid var(--wb-border);
+  border-radius: var(--wb-radius-panel);
+  box-shadow: var(--wb-shadow-sm);
+  transition: border-color var(--wb-dur-fast) var(--wb-ease),
+              box-shadow var(--wb-dur-fast) var(--wb-ease);
+}
+
+/* 按钮按压微反馈与统一圆角 */
+.el-button {
+  border-radius: var(--wb-radius-control) !important;
+  font-weight: 500 !important;
+  transition: background-color var(--wb-dur-fast) var(--wb-ease),
+              border-color var(--wb-dur-fast) var(--wb-ease),
+              color var(--wb-dur-fast) var(--wb-ease),
+              transform var(--wb-dur-fast) var(--wb-ease) !important;
+}
+
+.el-button:active:not(.is-disabled) {
+  transform: scale(0.98);
+}
+
+/* 增强复选框边框清晰度 */
+.el-checkbox__inner {
+  border-color: var(--wb-border-strong) !important;
+  border-radius: 4px !important;
+}
+
+/* 表格表头与行态层次更清晰 */
+.el-table {
+  --el-table-header-bg-color: var(--wb-bg-soft);
+  --el-table-header-text-color: var(--wb-text-secondary);
+  --el-table-border-color: var(--wb-border);
+  --el-table-row-hover-bg-color: var(--wb-bg-soft);
+}
+
+.el-table th.el-table__cell {
+  font-weight: 500 !important;
+  font-size: 13px !important;
+}
+
+.el-dialog {
+  border-radius: var(--wb-radius-panel) !important;
+}
+
+/* 键盘焦点可见环 */
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--wb-primary);
+  outline-offset: 2px;
+}
+
+/* 克制滚动条 */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--wb-border-strong);
+  border-radius: 99px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}

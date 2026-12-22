@@ -1,0 +1,80 @@
+from typing import Dict, Optional
+
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel
+
+from app.database import db_session
+from app.services.ai_client import AI_PRESETS, chat_completion
+from app.services.scheduler import reschedule_daily_job
+
+router = APIRouter(prefix="/api/settings", tags=["settings"])
+
+
+class SettingsUpdate(BaseModel):
+    values: Dict[str, str]
+
+
+class TestAIPayload(BaseModel):
+    base_url: Optional[str] = None
+    api_key: Optional[str] = None
+    model: Optional[str] = None
+
+
+@router.get("")
+def get_settings():
+    with db_session() as conn:
+        rows = conn.execute("SELECT key, value FROM settings").fetchall()
+    data = {row["key"]: row["value"] for row in rows}
+    key = data.get("ai_api_key", "")
+    data["ai_api_key_masked"] = (
+        f"{key[:4]}****{key[-4:]}" if len(key) > 8 else ("****" if key else "")
+    )
+    data["has_ai_key"] = bool(key.strip())
+    # 不明文回传完整 API Key
+    data["ai_api_key"] = ""
+    return {"data": data, "presets": AI_PRESETS}
+
+
+@router.put("")
+def update_settings(payload: SettingsUpdate):
+    need_reschedule = False
+    with db_session() as conn:
+        for k, v in payload.values.items():
+            # 如果前端传回空字符串给 ai_api_key 且不是显式清空，忽略覆盖
+            if k == "ai_api_key" and v == "__KEEP__":
+                continue
+            if k == "daily_push_time":
+                need_reschedule = True
+            conn.execute(
+                "INSERT INTO settings (key, value) VALUES (?, ?) "
+                "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                (k, str(v)),
+            )
+    if need_reschedule:
+        try:
+            reschedule_daily_job()
+        except Exception:
+            pass
+    return {"ok": True}
+
+
+@router.post("/test-ai")
+def test_ai_connection(payload: TestAIPayload):
+    override = None
+    if payload.api_key and payload.base_url and payload.model:
+        override = {
+            "base_url": payload.base_url,
+            "api_key": payload.api_key,
+            "model": payload.model,
+        }
+    try:
+        reply = chat_completion(
+            [{"role": "user", "content": "请回复“连接成功”四个字。"}],
+            temperature=0.1,
+            max_tokens=30,
+            timeout=25.0,
+            override_cfg=override,
+        )
+        return {"ok": True, "reply": reply}
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
