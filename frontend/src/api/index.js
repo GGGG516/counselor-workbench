@@ -2,8 +2,33 @@ import axios from 'axios'
 
 const api = axios.create({
   baseURL: '/api',
-  timeout: 90000
+  timeout: 90000,
+  withCredentials: true
 })
+
+let onLockedHandler = null
+export function registerLockedHandler(fn) {
+  onLockedHandler = fn
+}
+
+api.interceptors.response.use(
+  (res) => res,
+  (err) => {
+    if (err?.response?.status === 401 && err?.response?.data?.locked && onLockedHandler) {
+      onLockedHandler()
+    }
+    return Promise.reject(err)
+  }
+)
+
+export const authApi = {
+  status: () => api.get('/auth/status').then((r) => r.data),
+  unlock: (password) => api.post('/auth/unlock', { password }).then((r) => r.data),
+  lock: () => api.post('/auth/lock').then((r) => r.data),
+  setup: (payload) => api.post('/auth/setup', payload).then((r) => r.data),
+  updatePrefs: (payload) => api.post('/auth/prefs', payload).then((r) => r.data),
+  disable: (current_password) => api.post('/auth/disable', { current_password }).then((r) => r.data)
+}
 
 export const dashboardApi = {
   get: () => api.get('/dashboard').then((r) => r.data)
@@ -48,6 +73,7 @@ export const studentsApi = {
   create: (data) => api.post('/students', data).then((r) => r.data),
   update: (id, data) => api.put(`/students/${id}`, data).then((r) => r.data),
   remove: (id) => api.delete(`/students/${id}`).then((r) => r.data),
+  batchRemove: (ids) => api.post('/students/batch-delete', { ids }).then((r) => r.data),
   importExcel: (file) => {
     const form = new FormData()
     form.append('file', file)
@@ -91,6 +117,7 @@ export const remindersApi = {
   create: (data) => api.post('/reminders', data).then((r) => r.data),
   update: (id, data) => api.put(`/reminders/${id}`, data).then((r) => r.data),
   toggle: (id) => api.post(`/reminders/${id}/toggle`).then((r) => r.data),
+  archiveSystemPushes: () => api.post('/reminders/archive-system-pushes').then((r) => r.data),
   remove: (id) => api.delete(`/reminders/${id}`).then((r) => r.data)
 }
 
@@ -143,6 +170,38 @@ export const backupApi = {
       headers: { 'Content-Type': 'multipart/form-data' }
     }).then((r) => r.data)
   }
+}
+
+export const syncApi = {
+  exportPackage: (password) =>
+    api.post('/sync/export', { password }, { responseType: 'blob' }),
+  mergePackage: (file, password) => {
+    const form = new FormData()
+    form.append('file', file)
+    form.append('password', password)
+    return api.post('/sync/merge', form, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    }).then((r) => r.data)
+  },
+  apkDownloadUrl: '/api/sync/android-apk/download',
+  mobileHtmlDownloadUrl: '/api/sync/mobile-app/download'
+}
+
+export const updatesApi = {
+  info: () => api.get('/updates/info').then((r) => r.data),
+  check: (custom_url = '') =>
+    api.get('/updates/check', { params: custom_url ? { custom_url } : {} }).then((r) => r.data),
+  applyOnline: (payload = {}) =>
+    api.post('/updates/apply-online', payload, { timeout: 120000 }).then((r) => r.data),
+  applyFile: (file) => {
+    const form = new FormData()
+    form.append('file', file)
+    return api.post('/updates/apply-file', form, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 120000
+    }).then((r) => r.data)
+  },
+  health: () => api.get('/health', { timeout: 2500 }).then((r) => r.data)
 }
 
 export default api

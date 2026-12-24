@@ -5,7 +5,7 @@
       <h2 class="title">{{ displayTitle }}</h2>
       <p class="desc">{{ route.meta.desc }}</p>
       <div class="actions">
-        <el-button type="primary" @click="router.push('/')">返回首页预览风格</el-button>
+        <el-button type="primary" @click="router.push('/')">返回工作台首页</el-button>
       </div>
     </div>
   </div>

@@ -25,5 +25,12 @@ frontend/.vite/
 .DS_Store
 Thumbs.db
 *.log
+*.zip
+*.apk
+*.jks
+*.wbupd
+releases/
+mobile_android/build/
+测试学生名单_*.xlsx
 .vscode/
 .idea/

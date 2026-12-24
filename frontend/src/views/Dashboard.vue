@@ -186,7 +186,10 @@
 
           <div v-else class="divider-list">
             <div v-for="rem in data.reminders" :key="rem.id" class="todo-row">
-              <el-checkbox @change="finishReminder(rem.id)" />
+              <el-checkbox
+                :model-value="rem.is_done === 1"
+                @change="finishReminder(rem.id)"
+              />
               <div class="todo-body">
                 <div class="todo-title">{{ rem.title }}</div>
                 <div class="todo-time tabular-nums">{{ rem.remind_at }}</div>
@@ -275,9 +278,17 @@ async function openArchiveFile(path) {
 }
 
 async function finishReminder(id) {
-  await remindersApi.toggle(id)
-  ElMessage.success('已完成该待办')
-  loadDashboard()
+  try {
+    const res = await remindersApi.toggle(id)
+    if (res.advanced_to) {
+      ElMessage.success(`已完成本期，下次周期提醒已顺延至 ${res.advanced_to}`)
+    } else {
+      ElMessage.success('已完成该待办')
+    }
+    await loadDashboard()
+  } catch (e) {
+    ElMessage.error('更新待办状态失败')
+  }
 }
 
 function riskLabel(level) {
@@ -399,10 +410,13 @@ onMounted(loadDashboard)
   display: flex;
   flex-direction: column;
   gap: 20px;
+  min-width: 0;
 }
 
 .panel {
   padding: 20px 24px;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .panel-header {
@@ -733,5 +747,43 @@ onMounted(loadDashboard)
 
 .quick-item:hover .quick-arrow {
   color: var(--wb-primary);
+}
+
+@media (max-width: 768px) {
+  .dashboard {
+    gap: 14px;
+  }
+
+  .page-title {
+    font-size: 20px;
+  }
+
+  .stats-grid {
+    gap: 10px;
+  }
+
+  .stat-card {
+    padding: 14px;
+  }
+
+  .stat-figure {
+    font-size: 26px;
+  }
+
+  .panel {
+    padding: 16px;
+  }
+
+  .news-source {
+    display: none;
+  }
+
+  .quiz-breakdown {
+    gap: 6px;
+  }
+
+  .qb-cell {
+    padding: 10px 4px;
+  }
 }
 </style>

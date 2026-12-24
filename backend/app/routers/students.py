@@ -1,5 +1,7 @@
+import csv
 import io
-from typing import Optional
+import re
+from typing import List, Optional
 from urllib.parse import quote
 
 from fastapi import APIRouter, File, HTTPException, Query, UploadFile
@@ -8,7 +10,7 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from pydantic import BaseModel
 
-from app.database import db_session
+from app.database import clear_tombstone, db_session, record_tombstone
 
 router = APIRouter(prefix="/api/students", tags=["students"])
 
@@ -59,6 +61,10 @@ class StudentPayload(BaseModel):
     risk_level: str = "normal"
     special_tags: str = ""
     notes: str = ""
+
+
+class BatchDeletePayload(BaseModel):
+    ids: List[int]
 
 
 def _cell_to_str(val) -> str:
@@ -154,8 +160,8 @@ def list_students(
     }
 
 
-@router.get("/template/download")
-def download_template():
+def build_student_template_bytes() -> bytes:
+    """生成标准学生基本信息导入模板（含文本防科学计数法格式与填写说明页）。"""
     wb = Workbook()
     ws = wb.active
     ws.title = "学生基本信息模板"
@@ -167,23 +173,50 @@ def download_template():
         [
             "2023010101", "张明远", "男", "2023级", "汉语言文学", "23级汉语言1班",
             "东区3栋402", "13800001111", "江苏南京", "共青团员", "张建国", "13900002222",
-            "阅读、羽毛球", "公文写作、演讲", "正常", "", "班长，学习成绩优异",
+            "阅读、羽毛球", "公文写作、演讲", "正常", "", "班长，学习成绩优异（示例行，可直接覆盖或删除）",
         ],
         [
             "2023010102", "林清欢", "女", "2023级", "汉语言文学", "23级汉语言1班",
             "西区5栋218", "13800003333", "浙江杭州", "共青团员", "林女士", "13900004444",
-            "绘画、音乐", "海报设计、新媒体排版", "关注", "经济困难", "建议关注期中压力与助学金进展",
+            "绘画、音乐", "海报设计、新媒体排版", "关注", "经济困难", "建议关注期中压力与助学金进展（示例行）",
         ],
     ]
     for row in examples:
         ws.append(row)
 
+    # 预设学号(A)、本人电话(H)、家长联系方式(L)为文本格式，防止 Excel 自动转科学计数法
+    for col_letter in ("A", "H", "L"):
+        for r_idx in range(2, 302):
+            ws[f"{col_letter}{r_idx}"].number_format = "@"
+    ws.freeze_panes = "A2"
+
+    # 附带「填写说明」工作表
+    ws_guide = wb.create_sheet("填写说明")
+    _style_sheet_header(ws_guide, ["字段 / 规则", "填写说明"])
+    ws_guide.column_dimensions["A"].width = 24
+    ws_guide.column_dimensions["B"].width = 72
+    guides = [
+        ("必填列", "「学号」和「姓名」为必填项，缺少学号或姓名的行会自动跳过。"),
+        ("重复学号规则", "若系统中已存在相同学号，导入时会自动更新该生信息，不会产生重复档案。"),
+        ("关注等级可选值", "仅限填写：正常、关注、重点、高危（留空默认按「正常」处理）。"),
+        ("特殊标记", "多个标签可用中文或英文逗号分隔，如：心理关注,经济困难。"),
+        ("防乱码提示", "学号、本人电话、家长联系方式已预设为文本格式，请直接在「学生基本信息模板」页录入。"),
+        ("跨端通用", "本模板可直接用于电脑端工作台一键导入，也可发到手机端「韩老师工作台 App」一键导入。"),
+    ]
+    for g in guides:
+        ws_guide.append(list(g))
+
     buf = io.BytesIO()
     wb.save(buf)
-    buf.seek(0)
-    filename = quote("学生基本信息导入模板.xlsx")
+    return buf.getvalue()
+
+
+@router.get("/template/download")
+def download_template():
+    data = build_student_template_bytes()
+    filename = quote("学生信息导入模板.xlsx")
     return StreamingResponse(
-        buf,
+        io.BytesIO(data),
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={"Content-Disposition": f"attachment; filename*=UTF-8''{filename}"},
     )
@@ -221,33 +254,57 @@ def export_students():
     )
 
 
-@router.post("/import")
-async def import_students(file: UploadFile = File(...)):
-    if not (file.filename or "").lower().endswith((".xlsx", ".xlsm")):
-        raise HTTPException(status_code=400, detail="请上传 .xlsx 格式的 Excel 文件")
-    content = await file.read()
+def _read_spreadsheet_rows(filename: str, content: bytes):
+    lower = (filename or "").lower()
+    if lower.endswith(".csv"):
+        text = None
+        for enc in ("utf-8-sig", "utf-8", "gb18030"):
+            try:
+                text = content.decode(enc)
+                break
+            except UnicodeDecodeError:
+                continue
+        if text is None:
+            raise HTTPException(status_code=400, detail="无法识别 CSV 编码，请保存为 UTF-8 或 Excel(.xlsx) 后重试")
+        return list(csv.reader(io.StringIO(text)))
+
+    if not lower.endswith((".xlsx", ".xlsm")):
+        raise HTTPException(status_code=400, detail="请上传 .xlsx 或 .csv 格式的表格文件")
     try:
         wb = load_workbook(io.BytesIO(content), data_only=True)
         ws = wb.active
+        return list(ws.iter_rows(values_only=True))
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"无法解析 Excel 文件：{e}")
 
-    rows = list(ws.iter_rows(values_only=True))
+
+@router.post("/import")
+async def import_students(file: UploadFile = File(...)):
+    content = await file.read()
+    rows = _read_spreadsheet_rows(file.filename or "", content)
     if len(rows) < 2:
         raise HTTPException(status_code=400, detail="表格中没有可导入的数据行")
 
-    header_row = [str(c).strip() if c is not None else "" for c in rows[0]]
+    header_row = [
+        re.sub(r"[\*\s（(]*必填[）)]*|\*$", "", str(c).strip()) if c is not None else ""
+        for c in rows[0]
+    ]
     label_to_field = {label: field for field, label in EXCEL_COLUMNS}
     # 兼容常见别名
     label_to_field.update({
         "联系电话": "phone",
         "手机号": "phone",
+        "手机": "phone",
         "电话": "phone",
+        "学生电话": "phone",
         "宿舍号": "dorm",
         "寝室": "dorm",
+        "寝室号": "dorm",
         "家长电话": "parent_phone",
+        "家长手机": "parent_phone",
         "风险等级": "risk_level",
         "爱好": "hobbies",
+        "个人特长": "specialties",
     })
 
     col_map = {}
@@ -278,6 +335,7 @@ async def import_students(file: UploadFile = File(...)):
                 skipped += 1
                 continue
 
+            clear_tombstone(conn, "student", record["student_no"])
             existing = conn.execute(
                 "SELECT id FROM students WHERE student_no = ?", (record["student_no"],)
             ).fetchone()
@@ -348,6 +406,7 @@ def create_student(payload: StudentPayload):
         ).fetchone()
         if exists:
             raise HTTPException(status_code=409, detail="该学号已存在")
+        clear_tombstone(conn, "student", payload.student_no.strip())
         cur = conn.execute(
             """
             INSERT INTO students (
@@ -372,16 +431,21 @@ def create_student(payload: StudentPayload):
 def update_student(student_id: int, payload: StudentPayload):
     if not payload.student_no.strip() or not payload.name.strip():
         raise HTTPException(status_code=400, detail="学号和姓名不能为空")
+    new_no = payload.student_no.strip()
     with db_session() as conn:
-        exists = conn.execute("SELECT id FROM students WHERE id = ?", (student_id,)).fetchone()
+        exists = conn.execute("SELECT id, student_no FROM students WHERE id = ?", (student_id,)).fetchone()
         if not exists:
             raise HTTPException(status_code=404, detail="学生不存在")
+        old_no = exists["student_no"]
         dup = conn.execute(
             "SELECT id FROM students WHERE student_no = ? AND id != ?",
-            (payload.student_no.strip(), student_id),
+            (new_no, student_id),
         ).fetchone()
         if dup:
             raise HTTPException(status_code=409, detail="该学号已被其他学生使用")
+        if old_no and old_no != new_no:
+            record_tombstone(conn, "student", old_no)
+        clear_tombstone(conn, "student", new_no)
         conn.execute(
             """
             UPDATE students SET
@@ -392,7 +456,7 @@ def update_student(student_id: int, payload: StudentPayload):
             WHERE id=?
             """,
             (
-                payload.student_no.strip(), payload.name.strip(), payload.gender, payload.grade,
+                new_no, payload.name.strip(), payload.gender, payload.grade,
                 payload.major, payload.class_name, payload.dorm, payload.phone,
                 payload.hometown, payload.political_status, payload.parent_name,
                 payload.parent_phone, payload.hobbies, payload.specialties,
@@ -402,10 +466,44 @@ def update_student(student_id: int, payload: StudentPayload):
     return {"ok": True}
 
 
+@router.post("/batch-delete")
+def batch_delete_students(payload: BatchDeletePayload):
+    ids = [int(i) for i in payload.ids if isinstance(i, int) or str(i).isdigit()]
+    if not ids:
+        raise HTTPException(status_code=400, detail="请先勾选需要删除的学生")
+    deleted = 0
+    with db_session() as conn:
+        placeholders = ",".join("?" for _ in ids)
+        rows = conn.execute(
+            f"SELECT id, student_no FROM students WHERE id IN ({placeholders})",
+            ids,
+        ).fetchall()
+        talk_rows = conn.execute(
+            f"SELECT sync_uid FROM talks WHERE student_id IN ({placeholders})",
+            ids,
+        ).fetchall()
+        for r in rows:
+            record_tombstone(conn, "student", r["student_no"])
+        for t in talk_rows:
+            if t["sync_uid"]:
+                record_tombstone(conn, "talk", t["sync_uid"])
+        cur = conn.execute(f"DELETE FROM students WHERE id IN ({placeholders})", ids)
+        deleted = cur.rowcount
+    return {"ok": True, "deleted": deleted}
+
+
 @router.delete("/{student_id}")
 def delete_student(student_id: int):
     with db_session() as conn:
-        cur = conn.execute("DELETE FROM students WHERE id = ?", (student_id,))
-        if cur.rowcount == 0:
+        row = conn.execute("SELECT student_no FROM students WHERE id = ?", (student_id,)).fetchone()
+        if not row:
             raise HTTPException(status_code=404, detail="学生不存在")
+        talk_rows = conn.execute(
+            "SELECT sync_uid FROM talks WHERE student_id = ?", (student_id,)
+        ).fetchall()
+        record_tombstone(conn, "student", row["student_no"])
+        for t in talk_rows:
+            if t["sync_uid"]:
+                record_tombstone(conn, "talk", t["sync_uid"])
+        conn.execute("DELETE FROM students WHERE id = ?", (student_id,))
     return {"ok": True}

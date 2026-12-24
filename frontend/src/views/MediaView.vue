@@ -256,6 +256,11 @@ const aiResult = ref('')
 
 const trendChartRef = ref(null)
 let chartInst = null
+let chartResizeObserver = null
+
+function handleChartResize() {
+  if (chartInst) chartInst.resize()
+}
 
 let timer = null
 function debouncedLoad() {
@@ -299,24 +304,74 @@ function renderChart() {
   if (chartInst) chartInst.dispose()
   chartInst = echarts.init(trendChartRef.value)
   const tr = stats.value.trend || []
-  const primary = getComputedStyle(document.documentElement).getPropertyValue('--wb-primary').trim() || '#25578A'
-  chartInst.setOption({
-    color: [primary, '#D69E2E', '#2F855A'],
-    tooltip: { trigger: 'axis' },
-    legend: { top: 0 },
-    grid: { left: 48, right: 24, top: 38, bottom: 52 },
-    xAxis: {
-      type: 'category',
-      data: tr.length ? tr.map((x) => x.label) : ['暂无已发布数据'],
-      axisLabel: { rotate: 18, fontSize: 11 }
-    },
-    yAxis: { type: 'value' },
-    series: [
-      { name: '阅读/曝光', type: 'bar', data: tr.map((x) => x.views) },
-      { name: '点赞', type: 'line', smooth: true, data: tr.map((x) => x.likes) },
-      { name: '收藏', type: 'line', smooth: true, data: tr.map((x) => x.collects) }
-    ]
-  })
+  if (tr.length === 0) {
+    chartInst.setOption({
+      graphic: [{
+        type: 'text',
+        left: 'center',
+        top: 'middle',
+        style: {
+          text: '暂无已发布内容的数据复盘，发布并录入数据后将自动生成趋势图',
+          fill: '#94A3B8',
+          fontSize: 13
+        }
+      }]
+    })
+  } else {
+    const primary = getComputedStyle(document.documentElement).getPropertyValue('--wb-primary').trim() || '#25578A'
+    chartInst.setOption({
+      color: [primary, '#D69E2E', '#2F855A'],
+      tooltip: { trigger: 'axis' },
+      legend: { top: 4 },
+      grid: { left: 20, right: 20, top: 48, bottom: 18, containLabel: true },
+      xAxis: {
+        type: 'category',
+        data: tr.map((x) => x.label),
+        axisLabel: {
+          rotate: tr.length > 3 ? 20 : 0,
+          fontSize: 11.5,
+          interval: 0,
+          formatter: (val) => (val && val.length > 15 ? `${val.slice(0, 15)}…` : val)
+        }
+      },
+      yAxis: [
+        { type: 'value', name: '阅读/曝光', minInterval: 1 },
+        { type: 'value', name: '点赞/收藏', minInterval: 1, splitLine: { show: false } }
+      ],
+      series: [
+        {
+          name: '阅读/曝光',
+          type: 'bar',
+          yAxisIndex: 0,
+          barMaxWidth: 38,
+          itemStyle: { borderRadius: [6, 6, 0, 0] },
+          data: tr.map((x) => x.views)
+        },
+        {
+          name: '点赞',
+          type: 'line',
+          yAxisIndex: 1,
+          smooth: true,
+          symbolSize: 7,
+          data: tr.map((x) => x.likes)
+        },
+        {
+          name: '收藏',
+          type: 'line',
+          yAxisIndex: 1,
+          smooth: true,
+          symbolSize: 7,
+          data: tr.map((x) => x.collects)
+        }
+      ]
+    })
+  }
+
+  if (typeof ResizeObserver !== 'undefined') {
+    if (chartResizeObserver) chartResizeObserver.disconnect()
+    chartResizeObserver = new ResizeObserver(() => handleChartResize())
+    chartResizeObserver.observe(trendChartRef.value)
+  }
 }
 
 function openEditor(row) {
@@ -412,9 +467,12 @@ watch(currentTheme, () => {
 onMounted(() => {
   loadList()
   loadStats()
+  window.addEventListener('resize', handleChartResize)
 })
 
 onBeforeUnmount(() => {
+  window.removeEventListener('resize', handleChartResize)
+  if (chartResizeObserver) chartResizeObserver.disconnect()
   if (chartInst) chartInst.dispose()
 })
 </script>
@@ -432,6 +490,12 @@ onBeforeUnmount(() => {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 14px;
+}
+
+@media (max-width: 768px) {
+  .kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .kpi {

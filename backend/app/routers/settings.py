@@ -4,7 +4,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from app.database import db_session
-from app.services.ai_client import AI_PRESETS, chat_completion
+from app.services.ai_client import AI_PRESETS, chat_completion, get_ai_config
 from app.services.scheduler import reschedule_daily_job
 
 router = APIRouter(prefix="/api/settings", tags=["settings"])
@@ -20,11 +20,18 @@ class TestAIPayload(BaseModel):
     model: Optional[str] = None
 
 
+PROTECTED_KEYS = {
+    "privacy_lock_enabled",
+    "privacy_password_hash",
+    "privacy_password_salt",
+}
+
+
 @router.get("")
 def get_settings():
     with db_session() as conn:
         rows = conn.execute("SELECT key, value FROM settings").fetchall()
-    data = {row["key"]: row["value"] for row in rows}
+    data = {row["key"]: row["value"] for row in rows if row["key"] not in PROTECTED_KEYS}
     key = data.get("ai_api_key", "")
     data["ai_api_key_masked"] = (
         f"{key[:4]}****{key[-4:]}" if len(key) > 8 else ("****" if key else "")
@@ -40,6 +47,8 @@ def update_settings(payload: SettingsUpdate):
     need_reschedule = False
     with db_session() as conn:
         for k, v in payload.values.items():
+            if k in PROTECTED_KEYS:
+                continue
             # 如果前端传回空字符串给 ai_api_key 且不是显式清空，忽略覆盖
             if k == "ai_api_key" and v == "__KEEP__":
                 continue
@@ -61,11 +70,12 @@ def update_settings(payload: SettingsUpdate):
 @router.post("/test-ai")
 def test_ai_connection(payload: TestAIPayload):
     override = None
-    if payload.api_key and payload.base_url and payload.model:
+    if payload.api_key or payload.base_url or payload.model:
+        saved = get_ai_config()
         override = {
-            "base_url": payload.base_url,
-            "api_key": payload.api_key,
-            "model": payload.model,
+            "base_url": (payload.base_url or "").strip() or saved["base_url"],
+            "api_key": (payload.api_key or "").strip() or saved["api_key"],
+            "model": (payload.model or "").strip() or saved["model"],
         }
     try:
         reply = chat_completion(

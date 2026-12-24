@@ -1,5 +1,7 @@
 import io
 import shutil
+import sqlite3
+import tempfile
 import zipfile
 from datetime import datetime
 from pathlib import Path
@@ -34,6 +36,28 @@ def list_backups():
     return {"items": files, "backup_dir": str(BACKUP_DIR)}
 
 
+def _write_atomic_db_to_zip(zf: zipfile.ZipFile):
+    """通过 SQLite 在线备份 API 导出一致性快照，避免并发写入导致备份损坏。"""
+    if not DB_PATH.exists():
+        return
+    tmp_fd, tmp_name = tempfile.mkstemp(suffix=".db")
+    tmp_path = Path(tmp_name)
+    try:
+        import os
+        os.close(tmp_fd)
+        src = sqlite3.connect(str(DB_PATH))
+        dst = sqlite3.connect(str(tmp_path))
+        try:
+            src.backup(dst)
+        finally:
+            dst.close()
+            src.close()
+        zf.write(tmp_path, arcname="data/workbench.db")
+    finally:
+        if tmp_path.exists():
+            tmp_path.unlink()
+
+
 @router.post("/create")
 def create_backup(payload: BackupOptions):
     BACKUP_DIR.mkdir(parents=True, exist_ok=True)
@@ -43,8 +67,7 @@ def create_backup(payload: BackupOptions):
     zip_path = BACKUP_DIR / zip_name
 
     with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-        if DB_PATH.exists():
-            zf.write(DB_PATH, arcname="data/workbench.db")
+        _write_atomic_db_to_zip(zf)
         if payload.include_archive and ARCHIVE_DIR.exists():
             for p in ARCHIVE_DIR.rglob("*"):
                 if p.is_file():
@@ -97,7 +120,7 @@ async def restore_backup(file: UploadFile = File(...)):
         BACKUP_DIR.mkdir(parents=True, exist_ok=True)
         snap = BACKUP_DIR / f"恢复前自动快照_{datetime.now().strftime('%Y%m%d_%H%M%S')}.zip"
         with zipfile.ZipFile(snap, "w", compression=zipfile.ZIP_DEFLATED) as szf:
-            szf.write(DB_PATH, arcname="data/workbench.db")
+            _write_atomic_db_to_zip(szf)
 
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     with open(DB_PATH, "wb") as dst:

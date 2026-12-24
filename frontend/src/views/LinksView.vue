@@ -4,7 +4,7 @@
       <div class="top-left">
         <el-input
           v-model="searchQ"
-          placeholder="搜索常用网站、ima 知识库、Skill 链接、学校系统..."
+          placeholder="搜索常用网站、ima 知识库、学校系统..."
           clearable
           style="width: 340px"
         >
@@ -139,8 +139,17 @@ async function loadLinks() {
   }
 }
 
+function normalizeUrl(raw) {
+  const trimmed = String(raw || '').trim()
+  if (!trimmed) return ''
+  if (/^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(trimmed)) return trimmed
+  return `https://${trimmed}`
+}
+
 function openUrl(url) {
-  window.open(url, '_blank', 'noopener,noreferrer')
+  const target = normalizeUrl(url)
+  if (!target) return
+  window.open(target, '_blank', 'noopener,noreferrer')
 }
 
 function openDialog(row) {
@@ -159,6 +168,7 @@ async function saveItem() {
     ElMessage.warning('请填写名称和网址')
     return
   }
+  form.value.url = normalizeUrl(form.value.url)
   try {
     if (editingId.value) {
       await linksApi.update(editingId.value, form.value)

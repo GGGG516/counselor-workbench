@@ -1,4 +1,5 @@
 import io
+import uuid
 from datetime import date, datetime, timedelta
 from typing import Optional
 from urllib.parse import quote
@@ -9,7 +10,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from pydantic import BaseModel
 
-from app.database import db_session
+from app.database import db_session, record_tombstone
 
 router = APIRouter(prefix="/api/talks", tags=["talks"])
 
@@ -173,12 +174,12 @@ def create_talk(payload: TalkPayload):
         cur = conn.execute(
             """
             INSERT INTO talks (
-                student_id, talk_date, method, topic, content, follow_up, risk_level, next_talk_date
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                student_id, talk_date, method, topic, content, follow_up, risk_level, next_talk_date, sync_uid, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now', 'localtime'))
             """,
             (
                 payload.student_id, payload.talk_date, payload.method, payload.topic.strip(),
-                payload.content, payload.follow_up, payload.risk_level, next_date,
+                payload.content, payload.follow_up, payload.risk_level, next_date, uuid.uuid4().hex,
             ),
         )
         # 按最新一次谈话同步该生当前关注/风险等级
@@ -190,20 +191,34 @@ def create_talk(payload: TalkPayload):
 @router.put("/{talk_id}")
 def update_talk(talk_id: int, payload: TalkPayload):
     with db_session() as conn:
-        existing = conn.execute("SELECT id, student_id FROM talks WHERE id = ?", (talk_id,)).fetchone()
+        existing = conn.execute(
+            "SELECT id, student_id, talk_date, risk_level, next_talk_date FROM talks WHERE id = ?",
+            (talk_id,),
+        ).fetchone()
         if not existing:
             raise HTTPException(status_code=404, detail="谈话记录不存在")
         old_student_id = existing["student_id"]
+        old_next = (existing["next_talk_date"] or "").strip()
 
         risk_days = _get_risk_days(conn)
         next_date = (payload.next_talk_date or "").strip()
-        if not next_date and payload.risk_level in risk_days:
-            next_date = _calc_next_date(payload.talk_date, payload.risk_level, risk_days)
+        risk_or_date_changed = (
+            payload.risk_level != existing["risk_level"]
+            or payload.talk_date != existing["talk_date"]
+        )
+        if payload.risk_level not in risk_days:
+            # 风险等级调整为正常时，除非用户手动指定了新的复谈日期，否则清空旧复谈日期
+            if not next_date or next_date == old_next:
+                next_date = ""
+        else:
+            if not next_date or (risk_or_date_changed and next_date == old_next):
+                next_date = _calc_next_date(payload.talk_date, payload.risk_level, risk_days)
 
         conn.execute(
             """
             UPDATE talks SET
-                student_id=?, talk_date=?, method=?, topic=?, content=?, follow_up=?, risk_level=?, next_talk_date=?
+                student_id=?, talk_date=?, method=?, topic=?, content=?, follow_up=?, risk_level=?, next_talk_date=?,
+                updated_at=datetime('now', 'localtime')
             WHERE id=?
             """,
             (
@@ -220,10 +235,12 @@ def update_talk(talk_id: int, payload: TalkPayload):
 @router.delete("/{talk_id}")
 def delete_talk(talk_id: int):
     with db_session() as conn:
-        existing = conn.execute("SELECT student_id FROM talks WHERE id = ?", (talk_id,)).fetchone()
+        existing = conn.execute("SELECT student_id, sync_uid FROM talks WHERE id = ?", (talk_id,)).fetchone()
         if not existing:
             raise HTTPException(status_code=404, detail="记录不存在")
         student_id = existing["student_id"]
+        if existing["sync_uid"]:
+            record_tombstone(conn, "talk", existing["sync_uid"])
         conn.execute("DELETE FROM talks WHERE id = ?", (talk_id,))
         _sync_student_risk(conn, student_id)
     return {"ok": True}

@@ -1,4 +1,5 @@
 import json
+import re
 from datetime import date, datetime
 from typing import Any, Dict, List
 
@@ -15,6 +16,23 @@ router = APIRouter(prefix="/api/quiz", tags=["quiz"])
 class GeneratePayload(BaseModel):
     quiz_date: str = ""
     force: bool = True
+
+
+def _norm_fill(s: str) -> str:
+    return re.sub(r"[\s,，、；;。.“”\"'（）()【】\[\]—\-]+", "", str(s or "").strip()).lower()
+
+
+def _is_fill_match(user_raw: str, std_raw: str) -> bool:
+    u = _norm_fill(user_raw)
+    s = _norm_fill(std_raw)
+    if not u or not s:
+        return False
+    if u == s:
+        return True
+    # 仅对 2 字及以上非纯数字标准答案允许带少量前后缀（如“校长办公”匹配“校长办公会议”），防止单字或数字误判
+    if len(s) >= 2 and not s.isdigit() and s in u and len(u) <= len(s) + 4:
+        return True
+    return False
 
 
 class SubmitPayload(BaseModel):
@@ -98,15 +116,15 @@ def submit_quiz(payload: SubmitPayload):
         total_obj = len(single_list) + len(fill_list)
 
         for idx, q in enumerate(single_list):
-            user_val = str(single_ans.get(str(idx), "")).strip().upper()
+            user_val = str(single_ans.get(str(idx), "")).strip().upper()[:1]
             std_val = str(q.get("answer", "")).strip().upper()[:1]
-            if user_val == std_val:
+            if user_val and user_val == std_val:
                 correct += 1
 
         for idx, q in enumerate(fill_list):
-            user_val = str(fill_ans.get(str(idx), "")).strip()
-            std_val = str(q.get("answer", "")).strip()
-            if user_val and (user_val == std_val or std_val in user_val):
+            user_val = str(fill_ans.get(str(idx), ""))
+            std_val = str(q.get("answer", ""))
+            if _is_fill_match(user_val, std_val):
                 correct += 1
 
         score = round((correct / total_obj) * 100) if total_obj > 0 else 100

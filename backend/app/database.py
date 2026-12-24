@@ -1,5 +1,7 @@
 import sqlite3
+import uuid
 from contextlib import contextmanager
+from datetime import datetime
 from app.config import DB_PATH
 
 DEFAULT_SETTINGS = {
@@ -14,6 +16,11 @@ DEFAULT_SETTINGS = {
     "risk_days_key": "14",
     "risk_days_watch": "30",
     "daily_push_time": "08:00",
+    "privacy_lock_enabled": "0",
+    "privacy_password_hash": "",
+    "privacy_password_salt": "",
+    "privacy_password_hint": "",
+    "privacy_auto_lock_minutes": "15",
 }
 
 DEFAULT_QUICK_LINKS = [
@@ -249,3 +256,88 @@ def init_db():
             )
             """
         )
+
+        # 增量平滑迁移：为支持跨端智能合并补充 sync_uid 与 updated_at
+        _ensure_sync_columns(conn)
+
+
+def _ensure_sync_columns(conn: sqlite3.Connection):
+    migrations = [
+        ("talks", "sync_uid", "TEXT DEFAULT ''"),
+        ("talks", "updated_at", "TEXT DEFAULT ''"),
+        ("reminders", "sync_uid", "TEXT DEFAULT ''"),
+        ("reminders", "updated_at", "TEXT DEFAULT ''"),
+        ("employment", "sync_uid", "TEXT DEFAULT ''"),
+        ("media_contents", "sync_uid", "TEXT DEFAULT ''"),
+    ]
+    for table, col, col_def in migrations:
+        cols = {r["name"] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()}
+        if col not in cols:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {col} {col_def}")
+
+    for table in ("talks", "reminders", "employment", "media_contents"):
+        rows = conn.execute(
+            f"SELECT id FROM {table} WHERE sync_uid IS NULL OR sync_uid = ''"
+        ).fetchall()
+        for r in rows:
+            conn.execute(
+                f"UPDATE {table} SET sync_uid = ? WHERE id = ?",
+                (uuid.uuid4().hex, r["id"]),
+            )
+
+    for table in ("talks", "reminders"):
+        conn.execute(
+            f"UPDATE {table} SET updated_at = created_at WHERE (updated_at IS NULL OR updated_at = '') AND created_at != ''"
+        )
+
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS sync_tombstones (
+            entity_type TEXT NOT NULL,
+            entity_key TEXT NOT NULL,
+            deleted_at TEXT NOT NULL,
+            PRIMARY KEY (entity_type, entity_key)
+        )
+        """
+    )
+
+
+def _ensure_tombstone_table(conn: sqlite3.Connection):
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS sync_tombstones (
+            entity_type TEXT NOT NULL,
+            entity_key TEXT NOT NULL,
+            deleted_at TEXT NOT NULL,
+            PRIMARY KEY (entity_type, entity_key)
+        )
+        """
+    )
+
+
+def record_tombstone(conn: sqlite3.Connection, entity_type: str, entity_key: str, deleted_at: str = ""):
+    key = str(entity_key or "").strip()
+    if not key:
+        return
+    _ensure_tombstone_table(conn)
+    ts = deleted_at.strip() if deleted_at else datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    conn.execute(
+        """
+        INSERT INTO sync_tombstones (entity_type, entity_key, deleted_at)
+        VALUES (?, ?, ?)
+        ON CONFLICT(entity_type, entity_key)
+        DO UPDATE SET deleted_at = CASE WHEN excluded.deleted_at > sync_tombstones.deleted_at THEN excluded.deleted_at ELSE sync_tombstones.deleted_at END
+        """,
+        (entity_type, key, ts),
+    )
+
+
+def clear_tombstone(conn: sqlite3.Connection, entity_type: str, entity_key: str):
+    key = str(entity_key or "").strip()
+    if not key:
+        return
+    _ensure_tombstone_table(conn)
+    conn.execute(
+        "DELETE FROM sync_tombstones WHERE entity_type = ? AND entity_key = ?",
+        (entity_type, key),
+    )

@@ -1,3 +1,4 @@
+import uuid
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel
 
@@ -96,13 +97,14 @@ def create_media(payload: MediaPayload):
             """
             INSERT INTO media_contents (
                 platform, title, topic_tag, status, publish_date, content_md,
-                views, likes, collects, comments, fans_gained, notes
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                views, likes, collects, comments, fans_gained, notes, sync_uid
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 payload.platform, payload.title.strip(), payload.topic_tag, payload.status,
                 payload.publish_date, payload.content_md, payload.views, payload.likes,
                 payload.collects, payload.comments, payload.fans_gained, payload.notes,
+                uuid.uuid4().hex,
             ),
         )
         new_id = cur.lastrowid

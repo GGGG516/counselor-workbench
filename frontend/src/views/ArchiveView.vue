@@ -120,6 +120,15 @@
             @change="onFileInputChange"
           />
 
+          <input
+            ref="cameraInputRef"
+            type="file"
+            accept="image/*"
+            capture="environment"
+            style="display: none"
+            @change="onCameraCapture"
+          />
+
           <el-button
             v-if="viewMode === 'browse'"
             type="primary"
@@ -127,6 +136,16 @@
           >
             <el-icon><Upload /></el-icon>
             <span>上传文件</span>
+          </el-button>
+
+          <el-button
+            v-if="viewMode === 'browse'"
+            class="mobile-capture-btn"
+            @click="cameraInputRef?.click()"
+            title="调用摄像头拍照归档"
+          >
+            <el-icon><Camera /></el-icon>
+            <span>拍照归档</span>
           </el-button>
 
           <el-button v-if="viewMode === 'browse'" @click="openMkdirDialog">
@@ -168,7 +187,7 @@
           @row-dblclick="handleRowDblClick"
           row-class-name="file-row"
         >
-          <el-table-column label="名称" min-width="260">
+          <el-table-column label="名称" min-width="180">
             <template #default="{ row }">
               <div class="name-cell">
                 <el-icon class="file-icon" :style="{ color: getFileColor(row) }" :size="18">
@@ -206,7 +225,7 @@
             </template>
           </el-table-column>
 
-          <el-table-column label="操作" width="270" fixed="right">
+          <el-table-column label="操作" width="215" fixed="right">
             <template #default="{ row }">
               <el-button link type="primary" size="small" @click="openRow(row)">
                 {{ row.is_dir ? '进入' : '打开' }}
@@ -277,6 +296,7 @@ const searchInput = ref('')
 const searchKeyword = ref('')
 const isDragging = ref(false)
 const fileInputRef = ref(null)
+const cameraInputRef = ref(null)
 
 const activeCategory = computed(() => {
   return decodeURIComponent(route.params.category || '01-常规工作材料归档')
@@ -386,6 +406,20 @@ function onFileInputChange(e) {
   const files = Array.from(e.target.files || [])
   e.target.value = ''
   doUpload(files)
+}
+
+function onCameraCapture(e) {
+  const rawFiles = Array.from(e.target.files || [])
+  e.target.value = ''
+  if (!rawFiles.length) return
+  const pad = (n) => String(n).padStart(2, '0')
+  const now = new Date()
+  const ts = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`
+  const renamed = rawFiles.map((f, idx) => {
+    const ext = (f.name && f.name.includes('.')) ? f.name.slice(f.name.lastIndexOf('.')) : '.jpg'
+    return new File([f], `手机拍照_${ts}${idx ? '_' + idx : ''}${ext}`, { type: f.type || 'image/jpeg' })
+  })
+  doUpload(renamed)
 }
 
 function onDragOver() {
@@ -552,7 +586,7 @@ onMounted(() => {
 }
 
 .tree-panel {
-  width: 270px;
+  width: 232px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
@@ -733,6 +767,12 @@ onMounted(() => {
   width: 210px;
 }
 
+@media (min-width: 769px) {
+  .mobile-capture-btn {
+    display: none;
+  }
+}
+
 .local-only-banner {
   margin-top: 12px;
   padding: 10px 14px;
@@ -855,5 +895,27 @@ onMounted(() => {
   font-weight: 600;
   z-index: 20;
   pointer-events: none;
+}
+
+@media (max-width: 768px) {
+  .archive-page {
+    flex-direction: column;
+    height: auto;
+    min-height: 0;
+  }
+
+  .tree-panel {
+    width: 100%;
+    max-height: 220px;
+  }
+
+  .file-panel {
+    min-height: 360px;
+    padding: 14px;
+  }
+
+  .search-box {
+    width: 100%;
+  }
 }
 </style>

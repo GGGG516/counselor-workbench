@@ -54,9 +54,9 @@
         <div class="filters">
           <el-input
             v-model="searchQ"
-            placeholder="搜索学生姓名 / 学号 / 谈话主题 / 内容"
+            placeholder="搜索姓名 / 学号 / 谈话主题 / 内容"
             clearable
-            style="width: 280px"
+            style="width: 300px"
             @input="debouncedLoad"
             @clear="loadAll"
           >
@@ -151,6 +151,7 @@
                 type="date"
                 value-format="YYYY-MM-DD"
                 style="width: 100%"
+                @change="onAutoNextDateTrigger"
               />
             </el-form-item>
           </el-col>
@@ -168,7 +169,7 @@
         <el-row :gutter="12">
           <el-col :span="12">
             <el-form-item label="风险等级">
-              <el-select v-model="form.risk_level" style="width: 100%">
+              <el-select v-model="form.risk_level" style="width: 100%" @change="onAutoNextDateTrigger">
                 <el-option label="正常（无需定期复谈）" value="normal" />
                 <el-option :label="`关注（${riskDays.watch} 天复谈）`" value="watch" />
                 <el-option :label="`重点（${riskDays.key} 天复谈）`" value="key" />
@@ -302,6 +303,11 @@ function openNewTalkForStudent(r) {
   dialogVisible.value = true
 }
 
+function onAutoNextDateTrigger() {
+  // 切换风险等级或谈话日期时清空旧的下次复谈日期，交由后端按最新周期重算（正常等级则清空）
+  form.value.next_talk_date = ''
+}
+
 async function saveTalk() {
   if (!form.value.student_id) {
     ElMessage.warning('请先选择学生（若暂无学生，请先到「学生信息管理」录入或导入）')
@@ -407,6 +413,12 @@ onMounted(loadAll)
 @media (max-width: 1024px) {
   .reminder-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .reminder-grid {
+    grid-template-columns: 1fr;
   }
 }
 

@@ -10,6 +10,12 @@
       </div>
 
       <div class="right-actions">
+        <el-button
+          v-if="pendingSystemPushCount > 0"
+          @click="archiveSystemPushes"
+        >
+          <span>归档系统推送（{{ pendingSystemPushCount }}）</span>
+        </el-button>
         <el-button v-if="notifyState !== 'granted'" @click="requestNotifyPermission">
           <el-icon><Bell /></el-icon>
           <span>开启桌面弹窗通知</span>
@@ -109,7 +115,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { remindersApi } from '@/api'
 
@@ -117,6 +123,15 @@ const loading = ref(false)
 const filterStatus = ref('pending')
 const items = ref([])
 const notifyState = ref(typeof Notification !== 'undefined' ? Notification.permission : 'denied')
+
+const pendingSystemPushCount = computed(() =>
+  items.value.filter(
+    (x) =>
+      x.is_done === 0 &&
+      (String(x.title || '').startsWith('今日时政与思政推送已更新（') ||
+        String(x.title || '').startsWith('素能大赛每日题库已更新（'))
+  ).length
+)
 
 const dialogVisible = ref(false)
 const editingId = ref(null)
@@ -201,6 +216,20 @@ async function toggleDone(row) {
     }
     loadList()
   } catch (e) {}
+}
+
+async function archiveSystemPushes() {
+  try {
+    const res = await remindersApi.archiveSystemPushes()
+    if (res.archived > 0) {
+      ElMessage.success(`已将 ${res.archived} 条系统推送提醒归档至「已完成」`)
+    } else {
+      ElMessage.info('当前没有需要归档的系统推送提醒')
+    }
+    loadList()
+  } catch (e) {
+    ElMessage.error('归档失败')
+  }
 }
 
 async function removeItem(row) {

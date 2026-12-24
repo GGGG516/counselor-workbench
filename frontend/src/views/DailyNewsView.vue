@@ -14,7 +14,7 @@
       <div class="right-ops">
         <el-button type="primary" :loading="refreshing" @click="refreshNow">
           <el-icon><Refresh /></el-icon>
-          <span>立即更新今日推送</span>
+          <span>{{ selectedDate === todayStr ? '立即更新今日推送' : '切回并更新今日推送' }}</span>
         </el-button>
       </div>
     </section>
@@ -173,8 +173,9 @@ async function loadNews() {
 async function refreshNow() {
   refreshing.value = true
   try {
-    const res = await dailyNewsApi.refresh(selectedDate.value, true)
-    ElMessage.success(`更新完成，共整理 ${res.count} 条内容`)
+    selectedDate.value = todayStr
+    const res = await dailyNewsApi.refresh(todayStr, true)
+    ElMessage.success(`今日推送更新完成，共整理 ${res.count} 条内容`)
     await loadNews()
   } catch (e) {
     ElMessage.error(e?.response?.data?.detail || '更新失败')

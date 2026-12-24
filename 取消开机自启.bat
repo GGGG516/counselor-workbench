@@ -1,11 +1,6 @@
 @echo off
-chcp 65001 >nul
-set "STARTUP=%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\è¾…å¯¼å‘˜ä¸ªäººå·¥ä½œå°.lnk"
-if exist "%STARTUP%" (
-    del /f /q "%STARTUP%"
-    echo [å·²å®Œæˆ] å·²å–æ¶ˆå¼€æœºè‡ªå¯ã€‚
-) else (
-    echo [æç¤º] å½“å‰æœªè®¾ç½®å¼€æœºè‡ªå¯ã€‚
-)
+powershell -NoProfile -Command "$dir = [Environment]::GetFolderPath('Startup'); foreach ($n in @('º«ÀÏÊ¦µÄ¸¨µ¼Ô±¹¤×÷Ì¨.lnk','¸¨µ¼Ô±¸öÈË¹¤×÷Ì¨.lnk')) { $p = Join-Path $dir $n; if (Test-Path $p) { Remove-Item -Force $p; Write-Host ('ÒÑÒÆ³ı: ' + $p) } }"
+echo.
+echo [ÒÑÍê³É] ÒÑÈ¡Ïû¿ª»ú×ÔÆô¡£
 echo.
 pause

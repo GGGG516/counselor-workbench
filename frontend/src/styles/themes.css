@@ -219,6 +219,17 @@ h1, h2, h3, h4 {
 
 .el-dialog {
   border-radius: var(--wb-radius-panel) !important;
+  background-color: var(--wb-bg-card) !important;
+  --el-dialog-bg-color: var(--wb-bg-card);
+  box-shadow: 0 12px 32px rgba(17, 24, 39, 0.14) !important;
+}
+
+.el-drawer {
+  background-color: var(--wb-bg-card) !important;
+}
+
+.el-popper.is-light {
+  background-color: var(--wb-bg-card) !important;
 }
 
 /* 键盘焦点可见环 */
@@ -239,4 +250,35 @@ a:focus-visible {
 }
 ::-webkit-scrollbar-track {
   background: transparent;
+}
+
+/* 移动端全局响应式兜底（弹窗、抽屉、栅格、表单） */
+@media (max-width: 768px) {
+  .el-dialog {
+    width: 94% !important;
+    max-width: 94vw !important;
+    margin-top: 5vh !important;
+  }
+
+  .el-dialog__body {
+    max-height: 70vh;
+    overflow-y: auto;
+    padding: 14px 16px !important;
+  }
+
+  .el-drawer.rtl,
+  .el-drawer.ltr {
+    width: 94% !important;
+  }
+
+  .el-form-item__label {
+    width: auto !important;
+    min-width: 78px;
+  }
+
+  .el-col-12,
+  .el-col-6 {
+    max-width: 100% !important;
+    flex: 0 0 100% !important;
+  }
 }

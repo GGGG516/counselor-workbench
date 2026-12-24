@@ -1,4 +1,6 @@
 import io
+import re
+import uuid
 from collections import Counter, defaultdict
 from urllib.parse import quote
 
@@ -8,7 +10,7 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from pydantic import BaseModel
 
-from app.database import db_session
+from app.database import db_session, record_tombstone
 
 router = APIRouter(prefix="/api/employment", tags=["employment"])
 
@@ -161,6 +163,12 @@ def download_employment_template():
         "", "", "", 0, "13800007777", "准备秋招二批，需简历指导",
     ])
 
+    # 预设学号(A)、联系方式(J)为文本格式，防止 Excel 自动转科学计数法
+    for col_letter in ("A", "J"):
+        for r_idx in range(2, 302):
+            ws[f"{col_letter}{r_idx}"].number_format = "@"
+    ws.freeze_panes = "A2"
+
     buf = io.BytesIO()
     wb.save(buf)
     buf.seek(0)
@@ -214,7 +222,13 @@ async def import_employment(file: UploadFile = File(...)):
                 val = row[idx] if idx < len(row) else None
                 if field == "salary":
                     try:
-                        rec["salary"] = float(val) if val not in (None, "") else 0.0
+                        if val in (None, ""):
+                            rec["salary"] = 0.0
+                        elif isinstance(val, (int, float)):
+                            rec["salary"] = float(val)
+                        else:
+                            cleaned = re.sub(r"[^\d.]", "", str(val).replace(",", ""))
+                            rec["salary"] = float(cleaned) if cleaned else 0.0
                     except (ValueError, TypeError):
                         rec["salary"] = 0.0
                 else:
@@ -251,13 +265,13 @@ async def import_employment(file: UploadFile = File(...)):
                     """
                     INSERT INTO employment (
                         student_no, name, class_name, major, status, employer,
-                        industry, city, salary, contact, notes
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        industry, city, salary, contact, notes, sync_uid
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         rec["student_no"], rec["name"], rec["class_name"], rec["major"],
                         rec["status"], rec["employer"], rec["industry"], rec["city"],
-                        rec["salary"], rec["contact"], rec["notes"],
+                        rec["salary"], rec["contact"], rec["notes"], uuid.uuid4().hex,
                     ),
                 )
                 inserted += 1
@@ -306,13 +320,13 @@ def create_employment(payload: EmploymentPayload):
             """
             INSERT INTO employment (
                 student_no, name, class_name, major, status, employer,
-                industry, city, salary, contact, notes
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                industry, city, salary, contact, notes, sync_uid
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 payload.student_no.strip(), payload.name.strip(), payload.class_name,
                 payload.major, payload.status, payload.employer, payload.industry,
-                payload.city, payload.salary, payload.contact, payload.notes,
+                payload.city, payload.salary, payload.contact, payload.notes, uuid.uuid4().hex,
             ),
         )
         new_id = cur.lastrowid
@@ -344,7 +358,10 @@ def update_employment(emp_id: int, payload: EmploymentPayload):
 @router.delete("/{emp_id}")
 def delete_employment(emp_id: int):
     with db_session() as conn:
-        cur = conn.execute("DELETE FROM employment WHERE id = ?", (emp_id,))
-        if cur.rowcount == 0:
+        row = conn.execute("SELECT sync_uid FROM employment WHERE id = ?", (emp_id,)).fetchone()
+        if not row:
             raise HTTPException(status_code=404, detail="记录不存在")
+        if row["sync_uid"]:
+            record_tombstone(conn, "employment", row["sync_uid"])
+        conn.execute("DELETE FROM employment WHERE id = ?", (emp_id,))
     return {"ok": True}

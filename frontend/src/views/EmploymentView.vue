@@ -51,9 +51,9 @@
         <div class="filters">
           <el-input
             v-model="searchQ"
-            placeholder="搜索姓名 / 学号 / 就业单位 / 行业 / 地区"
+            placeholder="搜索姓名 / 学号 / 单位 / 行业 / 地区"
             clearable
-            style="width: 280px"
+            style="width: 300px"
             @input="debouncedLoad"
             @clear="loadList"
           >
@@ -91,26 +91,26 @@
       </div>
 
       <el-table v-loading="loading" :data="items" style="width: 100%; margin-top: 14px">
-        <el-table-column prop="student_no" label="学号" width="120" />
-        <el-table-column prop="name" label="姓名" width="95" />
-        <el-table-column prop="class_name" label="班级" width="145" />
-        <el-table-column label="就业去向" width="105">
+        <el-table-column prop="student_no" label="学号" width="108" show-overflow-tooltip />
+        <el-table-column prop="name" label="姓名" width="82" />
+        <el-table-column prop="class_name" label="班级" width="120" show-overflow-tooltip />
+        <el-table-column label="就业去向" width="96">
           <template #default="{ row }">
             <el-tag :type="row.status === '待就业' ? 'warning' : 'success'" size="small" effect="light">
               {{ row.status }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="employer" label="就业单位/院校" min-width="170" show-overflow-tooltip />
-        <el-table-column prop="industry" label="行业" width="110" />
-        <el-table-column prop="city" label="地区" width="95" />
-        <el-table-column label="月薪" width="95">
+        <el-table-column prop="employer" label="就业单位/院校" min-width="145" show-overflow-tooltip />
+        <el-table-column prop="industry" label="行业" width="92" show-overflow-tooltip />
+        <el-table-column prop="city" label="地区" width="76" show-overflow-tooltip />
+        <el-table-column label="月薪" width="82">
           <template #default="{ row }">
             {{ row.salary > 0 ? `¥${row.salary}` : '-' }}
           </template>
         </el-table-column>
-        <el-table-column prop="notes" label="备注" min-width="140" show-overflow-tooltip />
-        <el-table-column label="操作" width="125" fixed="right">
+        <el-table-column prop="notes" label="备注" min-width="120" show-overflow-tooltip />
+        <el-table-column label="操作" width="112" fixed="right">
           <template #default="{ row }">
             <el-button link type="primary" size="small" @click="openDialog(row)">编辑</el-button>
             <el-button link type="danger" size="small" @click="removeItem(row)">删除</el-button>
@@ -293,46 +293,72 @@ function renderCharts() {
   if (classChartRef.value) {
     const c2 = echarts.init(classChartRef.value)
     const cls = stats.value.by_class || []
-    c2.setOption({
-      color: [primary],
-      tooltip: { trigger: 'axis', formatter: '{b}: {c}%' },
-      grid: { left: 42, right: 16, top: 20, bottom: 38 },
-      xAxis: {
-        type: 'category',
-        data: cls.map((x) => x.class_name),
-        axisLabel: { fontSize: 11, interval: 0, rotate: cls.length > 4 ? 20 : 0 }
-      },
-      yAxis: { type: 'value', max: 100, axisLabel: { formatter: '{value}%' } },
-      series: [{
-        type: 'bar',
-        barMaxWidth: 32,
-        itemStyle: { borderRadius: [6, 6, 0, 0] },
-        data: cls.map((x) => x.rate)
-      }]
-    })
+    if (cls.length === 0) {
+      c2.setOption({
+        graphic: [{
+          type: 'text',
+          left: 'center',
+          top: 'middle',
+          style: { text: '暂无班级就业数据', fill: '#94A3B8', fontSize: 13 }
+        }]
+      })
+    } else {
+      c2.setOption({
+        color: [primary],
+        tooltip: { trigger: 'axis', formatter: '{b}: {c}%' },
+        grid: { left: 42, right: 16, top: 20, bottom: 20, containLabel: true },
+        xAxis: {
+          type: 'category',
+          data: cls.map((x) => x.class_name),
+          axisLabel: { fontSize: 11, interval: 0, rotate: cls.length > 4 ? 20 : 0 }
+        },
+        yAxis: { type: 'value', max: 100, axisLabel: { formatter: '{value}%' } },
+        series: [{
+          type: 'bar',
+          barMaxWidth: 32,
+          itemStyle: { borderRadius: [6, 6, 0, 0] },
+          data: cls.map((x) => x.rate)
+        }]
+      })
+    }
     charts.push(c2)
   }
 
   if (cityChartRef.value) {
     const c3 = echarts.init(cityChartRef.value)
     const listData = thirdChartMode.value === 'city' ? (stats.value.by_city || []) : (stats.value.by_industry || [])
-    c3.setOption({
-      color: [accent],
-      tooltip: { trigger: 'axis' },
-      grid: { left: 68, right: 20, top: 16, bottom: 26 },
-      xAxis: { type: 'value', minInterval: 1 },
-      yAxis: {
-        type: 'category',
-        data: listData.map((x) => x.name).reverse(),
-        axisLabel: { fontSize: 11.5 }
-      },
-      series: [{
-        type: 'bar',
-        barMaxWidth: 18,
-        itemStyle: { borderRadius: [0, 6, 6, 0] },
-        data: listData.map((x) => x.value).reverse()
-      }]
-    })
+    if (listData.length === 0) {
+      c3.setOption({
+        graphic: [{
+          type: 'text',
+          left: 'center',
+          top: 'middle',
+          style: {
+            text: thirdChartMode.value === 'city' ? '暂无就业地区分布数据' : '暂无就业行业分布数据',
+            fill: '#94A3B8',
+            fontSize: 13
+          }
+        }]
+      })
+    } else {
+      c3.setOption({
+        color: [accent],
+        tooltip: { trigger: 'axis' },
+        grid: { left: 68, right: 20, top: 16, bottom: 26, containLabel: true },
+        xAxis: { type: 'value', minInterval: 1 },
+        yAxis: {
+          type: 'category',
+          data: listData.map((x) => x.name).reverse(),
+          axisLabel: { fontSize: 11.5 }
+        },
+        series: [{
+          type: 'bar',
+          barMaxWidth: 18,
+          itemStyle: { borderRadius: [0, 6, 6, 0] },
+          data: listData.map((x) => x.value).reverse()
+        }]
+      })
+    }
     charts.push(c3)
   }
 }
@@ -441,6 +467,12 @@ onBeforeUnmount(() => {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 14px;
+}
+
+@media (max-width: 768px) {
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .kpi-card {

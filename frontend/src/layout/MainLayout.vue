@@ -1,6 +1,6 @@
 <template>
   <div class="layout-shell">
-    <!-- 左侧导航栏（256px，4px 栅格，32px 紧凑行高，细线条同重图标） -->
+    <!-- 电脑端左侧导航栏（手机竖屏自动隐藏） -->
     <aside class="sidebar" :class="{ collapsed: isCollapsed }">
       <div class="brand" @click="router.push('/')">
         <div class="brand-mark">{{ teacherName.slice(0, 1) || '韩' }}</div>
@@ -18,7 +18,6 @@
           </router-link>
         </div>
 
-        <!-- 第一类：档案编号签名（01–07 等宽索引） -->
         <div class="nav-group">
           <div v-if="!isCollapsed" class="nav-group-label">工作资料归档</div>
           <router-link
@@ -38,7 +37,6 @@
           </router-link>
         </div>
 
-        <!-- 第二类：日常带班学生数据统计 -->
         <div class="nav-group">
           <div v-if="!isCollapsed" class="nav-group-label">带班学生数据</div>
           <router-link
@@ -54,7 +52,6 @@
           </router-link>
         </div>
 
-        <!-- 第三类：快捷工具与成长 -->
         <div class="nav-group">
           <div v-if="!isCollapsed" class="nav-group-label">工具与成长</div>
           <router-link
@@ -83,32 +80,75 @@
       <header class="topbar">
         <div class="topbar-left">
           <button
-            class="icon-btn"
+            class="icon-btn desktop-only"
             @click="isCollapsed = !isCollapsed"
             :aria-label="isCollapsed ? '展开导航栏' : '折叠导航栏'"
           >
             <el-icon :size="16"><Fold v-if="!isCollapsed" /><Expand v-else /></el-icon>
           </button>
+          <div class="mobile-brand-mark mobile-only" @click="router.push('/')">
+            {{ teacherName.slice(0, 1) || '韩' }}
+          </div>
           <div class="page-heading">
-            <span class="page-group">{{ route.meta.group || '工作台' }}</span>
-            <span class="page-sep">/</span>
+            <span class="page-group desktop-only">{{ route.meta.group || '工作台' }}</span>
+            <span class="page-sep desktop-only">/</span>
             <span class="page-title">{{ dynamicPageTitle }}</span>
           </div>
         </div>
 
         <div class="topbar-right">
-          <!-- 静态隐私状态：克制纯文本 + 状态点，与交互按钮明确区分 -->
-          <div class="privacy-status" title="所有学生档案、谈心谈话与敏感归档仅保存在本地硬盘，不上传云端">
+          <div
+            class="privacy-status"
+            title="所有学生档案、谈心谈话与敏感归档仅保存在本地硬盘，不上传云端"
+          >
             <span class="status-dot"></span>
-            <span>本地隐私存储</span>
+            <span class="desktop-only">本地隐私存储</span>
+            <span class="mobile-only">本地</span>
           </div>
 
+          <!-- 检测到在线新版本时悄悄提示 -->
+          <button
+            v-if="availableVersion"
+            class="action-pill"
+            @click="router.push('/settings')"
+            :title="`发现新版本 v${availableVersion}，点击前往一键更新`"
+          >
+            <span class="mini-on-dot"></span>
+            <span class="desktop-only">新版本 v{{ availableVersion }}</span>
+          </button>
+
+          <!-- 手机离线加密同步快捷按钮 -->
+          <button
+            class="action-pill"
+            @click="syncDialogVisible = true"
+            title="下载安卓 App、导出或合并 .wbpkg 加密同步包"
+          >
+            <el-icon :size="14"><Iphone /></el-icon>
+            <span class="desktop-only">手机同步</span>
+          </button>
+
+          <!-- 隐私锁屏快捷按钮 -->
+          <button
+            v-if="lockEnabled"
+            class="action-pill"
+            @click="lockNow"
+            title="立即锁定工作台 (Ctrl + Shift + L)"
+          >
+            <el-icon :size="14"><Lock /></el-icon>
+            <span class="desktop-only">锁屏</span>
+          </button>
+
           <!-- 交互式风格切换按钮 -->
-          <el-popover placement="bottom-end" :width="296" trigger="click">
+          <el-popover
+            v-model:visible="themePopoverVisible"
+            placement="bottom-end"
+            :width="284"
+            trigger="click"
+          >
             <template #reference>
               <button class="theme-trigger">
                 <span class="theme-dot" :style="{ background: activeThemeObj.swatches[2] }"></span>
-                <span>{{ activeThemeObj.name }}</span>
+                <span class="desktop-only">{{ activeThemeObj.name }}</span>
                 <el-icon :size="13"><ArrowDown /></el-icon>
               </button>
             </template>
@@ -119,7 +159,7 @@
                 :key="t.id"
                 class="theme-option"
                 :class="{ selected: currentTheme === t.id }"
-                @click="setTheme(t.id)"
+                @click="chooseTheme(t.id)"
               >
                 <div class="theme-swatches">
                   <span
@@ -143,9 +183,77 @@
       </header>
 
       <main class="content-body">
-        <router-view />
+        <router-view :key="viewRefreshKey" />
       </main>
     </div>
+
+    <!-- 手机离线加密同步弹窗 -->
+    <SyncDialog v-model="syncDialogVisible" @merged="onSyncMerged" />
+
+    <!-- 手机端底部 5 栏导航（仅在 <= 768px 显示） -->
+    <nav class="mobile-tabbar mobile-only" aria-label="手机底部导航">
+      <router-link to="/" class="tab-item" :class="{ active: route.path === '/' }">
+        <el-icon :size="20"><Odometer /></el-icon>
+        <span>首页</span>
+      </router-link>
+      <router-link to="/students" class="tab-item" :class="{ active: route.path === '/students' }">
+        <el-icon :size="20"><User /></el-icon>
+        <span>学生</span>
+      </router-link>
+      <router-link to="/talks" class="tab-item" :class="{ active: route.path === '/talks' }">
+        <el-icon :size="20"><ChatDotRound /></el-icon>
+        <span>谈话</span>
+      </router-link>
+      <router-link
+        to="/archive/01-常规工作材料归档"
+        class="tab-item"
+        :class="{ active: route.path.startsWith('/archive') }"
+      >
+        <el-icon :size="20"><FolderOpened /></el-icon>
+        <span>归档</span>
+      </router-link>
+      <button class="tab-item tab-btn" :class="{ active: moreDrawerVisible }" @click="moreDrawerVisible = true">
+        <el-icon :size="20"><Menu /></el-icon>
+        <span>更多</span>
+      </button>
+    </nav>
+
+    <!-- 手机端「更多功能」底部弹出菜单 -->
+    <el-drawer
+      v-model="moreDrawerVisible"
+      direction="btt"
+      size="78%"
+      title="全部工作台模块"
+    >
+      <div class="mobile-more-body">
+        <div class="more-section-label">工具与数据</div>
+        <div class="more-grid">
+          <button
+            v-for="m in mobileMoreTools"
+            :key="m.path"
+            class="more-tile"
+            @click="goMobileRoute(m.path)"
+          >
+            <el-icon :size="20"><component :is="m.icon" /></el-icon>
+            <span>{{ m.label }}</span>
+          </button>
+        </div>
+
+        <div class="more-section-label" style="margin-top: 20px">01–07 工作资料归档目录</div>
+        <div class="more-archive-list">
+          <button
+            v-for="item in archiveNav"
+            :key="item.path"
+            class="more-arc-row"
+            @click="goMobileRoute(item.path)"
+          >
+            <span class="nav-index tabular-nums">{{ item.code }}</span>
+            <span class="arc-name">{{ item.label }}</span>
+            <span v-if="item.localOnly" class="local-dot"></span>
+          </button>
+        </div>
+      </div>
+    </el-drawer>
   </div>
 </template>
 
@@ -154,12 +262,46 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElNotification } from 'element-plus'
 import { useTheme } from '@/composables/useTheme'
-import { remindersApi } from '@/api'
+import { usePrivacyLock } from '@/composables/usePrivacyLock'
+import { remindersApi, updatesApi } from '@/api'
+import SyncDialog from '@/components/SyncDialog.vue'
 
 const route = useRoute()
 const router = useRouter()
 const isCollapsed = ref(false)
+const moreDrawerVisible = ref(false)
+const syncDialogVisible = ref(false)
+const themePopoverVisible = ref(false)
+const viewRefreshKey = ref(0)
+const availableVersion = ref('')
+
+function onSyncMerged() {
+  viewRefreshKey.value += 1
+}
+
+let updateCheckTimer = null
+async function silentCheckUpdate() {
+  try {
+    const res = await updatesApi.check()
+    if (res?.ok && res?.has_update && res?.latest_version) {
+      availableVersion.value = res.latest_version
+    }
+  } catch (e) {}
+}
+
+function chooseTheme(id) {
+  setTheme(id)
+  themePopoverVisible.value = false
+}
+
+function onWindowKeydown(e) {
+  if (e.key === 'Escape' && themePopoverVisible.value) {
+    themePopoverVisible.value = false
+  }
+}
+
 const { currentTheme, teacherName, themes, setTheme } = useTheme()
+const { lockEnabled, lockNow } = usePrivacyLock()
 
 let notifyTimer = null
 
@@ -185,10 +327,14 @@ async function checkDueReminders() {
 onMounted(() => {
   checkDueReminders()
   notifyTimer = setInterval(checkDueReminders, 60000)
+  window.addEventListener('keydown', onWindowKeydown)
+  updateCheckTimer = setTimeout(silentCheckUpdate, 3500)
 })
 
 onBeforeUnmount(() => {
   if (notifyTimer) clearInterval(notifyTimer)
+  if (updateCheckTimer) clearTimeout(updateCheckTimer)
+  window.removeEventListener('keydown', onWindowKeydown)
 })
 
 const activeThemeObj = computed(() => {
@@ -202,6 +348,11 @@ const dynamicPageTitle = computed(() => {
   return route.meta.title || '首页'
 })
 
+function goMobileRoute(path) {
+  moreDrawerVisible.value = false
+  router.push(path)
+}
+
 const archiveNav = [
   { code: '01', path: '/archive/01-常规工作材料归档', label: '常规工作材料', localOnly: true },
   { code: '02', path: '/archive/02-素质能力与学习晋升', label: '素质能力与晋升' },
@@ -212,7 +363,6 @@ const archiveNav = [
   { code: '07', path: '/archive/07-模板库', label: '文档与脚本模板' }
 ]
 
-/* 全部选用统一细线条图标，消除原实心图标重量不一致问题 */
 const studentNav = [
   { path: '/students', label: '学生信息管理', icon: 'User' },
   { path: '/talks', label: '谈心谈话记录', icon: 'ChatDotRound' },
@@ -227,6 +377,16 @@ const toolNav = [
   { path: '/quiz', label: '素能大赛每日题库', icon: 'Notebook' },
   { path: '/media', label: '小红书与公众号', icon: 'EditPen' }
 ]
+
+const mobileMoreTools = [
+  { path: '/employment', label: '毕业就业统计', icon: 'DataLine' },
+  { path: '/reminders', label: '提醒与日程', icon: 'Bell' },
+  { path: '/daily-news', label: '每日时政思政', icon: 'Reading' },
+  { path: '/quiz', label: '素能每日题库', icon: 'Notebook' },
+  { path: '/links', label: '常用链接入口', icon: 'Link' },
+  { path: '/media', label: '小红书公众号', icon: 'EditPen' },
+  { path: '/settings', label: '系统设置备份', icon: 'Setting' }
+]
 </script>
 
 <style scoped>
@@ -235,6 +395,10 @@ const toolNav = [
   height: 100vh;
   overflow: hidden;
   background: var(--wb-bg-page);
+}
+
+.mobile-only {
+  display: none !important;
 }
 
 .sidebar {
@@ -419,6 +583,7 @@ const toolNav = [
   display: flex;
   align-items: center;
   gap: 12px;
+  min-width: 0;
 }
 
 .icon-btn {
@@ -432,8 +597,6 @@ const toolNav = [
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: border-color var(--wb-dur-fast) var(--wb-ease),
-              color var(--wb-dur-fast) var(--wb-ease);
 }
 
 .icon-btn:hover {
@@ -446,6 +609,7 @@ const toolNav = [
   align-items: center;
   gap: 8px;
   font-size: 14px;
+  min-width: 0;
 }
 
 .page-group {
@@ -459,24 +623,59 @@ const toolNav = [
 .page-title {
   color: var(--wb-text-primary);
   font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .topbar-right {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
+  flex-shrink: 0;
 }
 
 .privacy-status {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   font-size: 12px;
   color: var(--wb-text-secondary);
   user-select: none;
 }
 
 .status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--wb-semantic-ok);
+}
+
+.action-pill {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--wb-border-strong);
+  background: var(--wb-bg-card);
+  color: var(--wb-text-primary);
+  font-size: 13px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: border-color var(--wb-dur-fast) var(--wb-ease),
+              color var(--wb-dur-fast) var(--wb-ease),
+              background-color var(--wb-dur-fast) var(--wb-ease);
+}
+
+.action-pill:hover {
+  border-color: var(--wb-primary);
+  color: var(--wb-primary);
+  background: var(--wb-primary-soft);
+}
+
+.mini-on-dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
@@ -496,8 +695,6 @@ const toolNav = [
   align-items: center;
   gap: 8px;
   cursor: pointer;
-  transition: border-color var(--wb-dur-fast) var(--wb-ease),
-              background-color var(--wb-dur-fast) var(--wb-ease);
 }
 
 .theme-trigger:hover {
@@ -525,8 +722,6 @@ const toolNav = [
   border-radius: 8px;
   border: 1px solid transparent;
   cursor: pointer;
-  transition: background-color var(--wb-dur-fast) var(--wb-ease),
-              border-color var(--wb-dur-fast) var(--wb-ease);
 }
 
 .theme-option:hover {
@@ -552,34 +747,159 @@ const toolNav = [
   border: 1px solid rgba(0, 0, 0, 0.08);
 }
 
-.theme-info {
-  flex: 1;
-}
-
+.theme-info { flex: 1; }
 .theme-name {
   font-size: 13px;
   font-weight: 500;
-  color: var(--wb-text-primary);
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
-
-.current-mark {
-  font-size: 11px;
-  color: var(--wb-primary);
-}
-
-.theme-desc {
-  font-size: 12px;
-  color: var(--wb-text-muted);
-  margin-top: 2px;
-  line-height: 1.4;
-}
+.current-mark { font-size: 11px; color: var(--wb-primary); }
+.theme-desc { font-size: 12px; color: var(--wb-text-muted); margin-top: 2px; }
 
 .content-body {
   flex: 1;
   overflow-y: auto;
   padding: 24px 28px 32px;
+}
+
+/* ==================== 手机竖屏专属适配 (<= 768px) ==================== */
+@media (max-width: 768px) {
+  .sidebar {
+    display: none;
+  }
+
+  .desktop-only {
+    display: none !important;
+  }
+
+  .mobile-only {
+    display: flex !important;
+  }
+
+  .topbar {
+    height: 52px;
+    padding: 0 14px;
+  }
+
+  .mobile-brand-mark {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    background: var(--wb-primary);
+    color: #fff;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+
+  .topbar-right {
+    gap: 8px;
+  }
+
+  .action-pill,
+  .theme-trigger {
+    height: 30px;
+    padding: 0 9px;
+  }
+
+  .content-body {
+    padding: 14px 12px calc(76px + env(safe-area-inset-bottom));
+  }
+
+  .mobile-tabbar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 100;
+    height: calc(58px + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);
+    background: var(--wb-bg-card);
+    border-top: 1px solid var(--wb-border-strong);
+    display: grid !important;
+    grid-template-columns: repeat(5, 1fr);
+    align-items: center;
+  }
+
+  .tab-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    height: 100%;
+    color: var(--wb-text-muted);
+    text-decoration: none;
+    font-size: 11px;
+    background: transparent;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+
+  .tab-item.active {
+    color: var(--wb-primary);
+    font-weight: 600;
+  }
+}
+
+.mobile-more-body {
+  padding: 0 4px 16px;
+}
+
+.more-section-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--wb-text-muted);
+  margin-bottom: 10px;
+}
+
+.more-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.more-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--wb-border);
+  background: var(--wb-bg-soft);
+  color: var(--wb-text-primary);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.more-archive-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.more-arc-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--wb-border);
+  background: var(--wb-bg-card);
+  color: var(--wb-text-primary);
+  font-size: 13.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.arc-name {
+  flex: 1;
 }
 </style>

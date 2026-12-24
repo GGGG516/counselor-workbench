@@ -60,15 +60,20 @@
           <div v-for="(q, idx) in singleList" :key="idx" class="q-item">
             <div class="q-head">
               <div class="q-text">{{ idx + 1 }}. {{ q.question }}</div>
-              <el-button link type="warning" size="small" @click="collectWrong('单选', q, answers.single_choice[String(idx)])">
-                收藏错题
+              <el-button
+                link
+                :type="isCollected(q) ? 'success' : 'warning'"
+                size="small"
+                @click="toggleWrong('单选', q, answers.single_choice[String(idx)])"
+              >
+                {{ isCollected(q) ? '已收藏（点击移出）' : '收藏错题' }}
               </el-button>
             </div>
             <el-radio-group v-model="answers.single_choice[String(idx)]" class="opt-group">
               <el-radio
                 v-for="opt in q.options"
                 :key="opt"
-                :value="opt.slice(0, 1)"
+                :value="String(opt || '').trim().slice(0, 1).toUpperCase()"
                 class="opt-radio"
               >
                 {{ opt }}
@@ -92,8 +97,13 @@
           <div v-for="(q, idx) in fillList" :key="idx" class="q-item">
             <div class="q-head">
               <div class="q-text">{{ idx + 1 }}. {{ q.question }}</div>
-              <el-button link type="warning" size="small" @click="collectWrong('填空', q, answers.fill_blank[String(idx)])">
-                收藏错题
+              <el-button
+                link
+                :type="isCollected(q) ? 'success' : 'warning'"
+                size="small"
+                @click="toggleWrong('填空', q, answers.fill_blank[String(idx)])"
+              >
+                {{ isCollected(q) ? '已收藏（点击移出）' : '收藏错题' }}
               </el-button>
             </div>
             <el-input
@@ -114,11 +124,11 @@
             <h3 class="sec-title" style="margin: 0">三、案例分析题（1 题）</h3>
             <el-button
               link
-              type="warning"
+              :type="isCollected(quiz.payload.case_analysis) ? 'success' : 'warning'"
               size="small"
-              @click="collectWrong('案例分析', quiz.payload.case_analysis, answers.case_analysis)"
+              @click="toggleWrong('案例分析', quiz.payload.case_analysis, answers.case_analysis)"
             >
-              收藏本题
+              {{ isCollected(quiz.payload.case_analysis) ? '已收藏（点击移出）' : '收藏本题' }}
             </el-button>
           </div>
           <div class="subj-question">{{ quiz.payload.case_analysis.question }}</div>
@@ -139,11 +149,11 @@
             <h3 class="sec-title" style="margin: 0">四、谈心谈话情景模拟（1 题）</h3>
             <el-button
               link
-              type="warning"
+              :type="isCollected(quiz.payload.talk_simulation) ? 'success' : 'warning'"
               size="small"
-              @click="collectWrong('谈心谈话', quiz.payload.talk_simulation, answers.talk_simulation)"
+              @click="toggleWrong('谈心谈话', quiz.payload.talk_simulation, answers.talk_simulation)"
             >
-              收藏本题
+              {{ isCollected(quiz.payload.talk_simulation) ? '已收藏（点击移出）' : '收藏本题' }}
             </el-button>
           </div>
           <div class="subj-question">{{ quiz.payload.talk_simulation.question }}</div>
@@ -218,6 +228,17 @@ const dateOptions = computed(() => {
 
 const singleList = computed(() => quiz.value?.payload?.single_choice || [])
 const fillList = computed(() => quiz.value?.payload?.fill_blank || [])
+const wrongQuestionMap = computed(() => {
+  const map = new Map()
+  for (const item of wrongBook.value) {
+    if (item?.question) map.set(item.question, item.id)
+  }
+  return map
+})
+
+function isCollected(q) {
+  return Boolean(q?.question && wrongQuestionMap.value.has(q.question))
+}
 
 async function loadQuiz() {
   loading.value = true
@@ -284,10 +305,26 @@ function isSingleCorrect(idx, q) {
   return mine && mine === std
 }
 
+function normFillText(s) {
+  return String(s || '').trim().replace(/[\s,，、；;。.“”"'（）()【】\[\]—\-]+/g, '').toLowerCase()
+}
+
 function isFillCorrect(idx, q) {
-  const mine = String(answers.value.fill_blank[String(idx)] || '').trim()
-  const std = String(q.answer || '').trim()
-  return mine && (mine === std || mine.includes(std))
+  const u = normFillText(answers.value.fill_blank[String(idx)])
+  const s = normFillText(q.answer)
+  if (!u || !s) return false
+  if (u === s) return true
+  return s.length >= 2 && !/^\d+$/.test(s) && u.includes(s) && u.length <= s.length + 4
+}
+
+async function toggleWrong(qType, q, myAns) {
+  if (!q?.question) return
+  const existingId = wrongQuestionMap.value.get(q.question)
+  if (existingId) {
+    await removeWrong(existingId)
+    return
+  }
+  await collectWrong(qType, q, myAns)
 }
 
 async function collectWrong(qType, q, myAns) {
@@ -302,14 +339,14 @@ async function collectWrong(qType, q, myAns) {
       my_answer: String(myAns || '')
     })
     ElMessage.success(res.duplicated ? '本题已在错题本中' : '已加入错题收藏本')
-    loadWrongBook()
+    await loadWrongBook()
   } catch (e) {}
 }
 
 async function removeWrong(id) {
   await quizApi.removeWrong(id)
-  ElMessage.success('已移出')
-  loadWrongBook()
+  ElMessage.success('已移出错题收藏本')
+  await loadWrongBook()
 }
 
 onMounted(() => {

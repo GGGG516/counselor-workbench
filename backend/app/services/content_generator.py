@@ -1,6 +1,7 @@
 import html
 import json
 import re
+import uuid
 from datetime import date, datetime
 from typing import Dict, List
 
@@ -306,11 +307,20 @@ def _fetch_rss_headlines(limit: int = 12) -> List[Dict[str, str]]:
     return items[:limit]
 
 
-def _add_auto_reminder(title: str, content: str):
-    """每日推送完成后自动写入一条提醒记录（呼应自动化提醒要求）。"""
+def _add_auto_reminder(title: str, content: str, category_prefix: str = ""):
+    """每日推送完成后自动写入一条提醒记录，并自动归档往日同类推送提醒以免积压。"""
     now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
     today_prefix = date.today().strftime("%Y-%m-%d")
     with db_session() as conn:
+        if category_prefix:
+            conn.execute(
+                """
+                UPDATE reminders
+                SET is_done = 1, updated_at = datetime('now', 'localtime')
+                WHERE is_done = 0 AND title LIKE ? AND title != ?
+                """,
+                (f"{category_prefix}%", title),
+            )
         exists = conn.execute(
             "SELECT id FROM reminders WHERE title = ? AND remind_at LIKE ?",
             (title, f"{today_prefix}%"),
@@ -318,10 +328,10 @@ def _add_auto_reminder(title: str, content: str):
         if not exists:
             conn.execute(
                 """
-                INSERT INTO reminders (title, content, remind_at, repeat_type, priority)
-                VALUES (?, ?, ?, 'once', 'normal')
+                INSERT INTO reminders (title, content, remind_at, repeat_type, priority, sync_uid, updated_at)
+                VALUES (?, ?, ?, 'once', 'normal', ?, datetime('now', 'localtime'))
                 """,
-                (title, content, now_str),
+                (title, content, now_str, uuid.uuid4().hex),
             )
 
 
@@ -471,10 +481,12 @@ def generate_daily_news(target_date: str = "", force: bool = False) -> Dict:
                 ),
             )
 
-    _add_auto_reminder(
-        f"今日时政与思政推送已更新（{push_date}）",
-        f"已为你整理 {len(generated)} 条辅导员视角的时政热点与思政学习要点，可前往「每日时政与思政」阅读。",
-    )
+    if push_date == date.today().strftime("%Y-%m-%d"):
+        _add_auto_reminder(
+            f"今日时政与思政推送已更新（{push_date}）",
+            f"已为你整理 {len(generated)} 条辅导员视角的时政热点与思政学习要点，可前往「每日时政与思政」阅读。",
+            category_prefix="今日时政与思政推送已更新（",
+        )
     return {"ok": True, "count": len(generated), "mode": mode, "push_date": push_date}
 
 
@@ -571,8 +583,10 @@ def generate_daily_quiz(target_date: str = "", force: bool = False) -> Dict:
             (quiz_date, title, source_mode, json.dumps(payload, ensure_ascii=False)),
         )
 
-    _add_auto_reminder(
-        f"素能大赛每日题库已更新（{quiz_date}）",
-        "今日 10 道单选、10 道填空、1 道案例分析与 1 道谈心谈话已准备就绪，快去刷题吧！",
-    )
+    if quiz_date == date.today().strftime("%Y-%m-%d"):
+        _add_auto_reminder(
+            f"素能大赛每日题库已更新（{quiz_date}）",
+            "今日 10 道单选、10 道填空、1 道案例分析与 1 道谈心谈话已准备就绪，快去刷题吧！",
+            category_prefix="素能大赛每日题库已更新（",
+        )
     return {"ok": True, "quiz_date": quiz_date, "source_mode": source_mode}

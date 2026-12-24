@@ -22,6 +22,10 @@ def get_dashboard():
         emp_done = sum(1 for r in emp_rows if r["status"] in EMPLOYED_STATUSES)
         emp_rate = round((emp_done / emp_total) * 100, 1) if emp_total else 0.0
 
+        pending_reminders_total = conn.execute(
+            "SELECT COUNT(*) AS cnt FROM reminders WHERE is_done = 0"
+        ).fetchone()["cnt"]
+
         reminders = [
             dict(r)
             for r in conn.execute(
@@ -79,7 +83,8 @@ def get_dashboard():
             ).fetchall()
         ]
 
-    talk_reminders = get_talk_reminders()["items"][:6]
+    all_talk_reminders = get_talk_reminders()["items"]
+    talk_reminders = all_talk_reminders[:6]
     recent = recent_files(limit=6)["items"]
     archive_files = _count_files(ARCHIVE_DIR)
 
@@ -88,11 +93,11 @@ def get_dashboard():
         "stats": {
             "student_total": student_total,
             "talk_total": talk_total,
-            "due_talk_count": len(talk_reminders),
+            "due_talk_count": len(all_talk_reminders),
             "emp_total": emp_total,
             "emp_rate": emp_rate,
             "archive_files": archive_files,
-            "pending_reminders": len(reminders),
+            "pending_reminders": pending_reminders_total,
         },
         "talk_reminders": talk_reminders,
         "reminders": reminders,

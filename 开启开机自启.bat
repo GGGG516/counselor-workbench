@@ -1,13 +1,8 @@
 @echo off
-chcp 65001 >nul
-set "TARGET=%~dp0é™é»˜å¯åŠ¨å·¥ä½œå°.vbs"
-set "STARTUP=%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\è¾…å¯¼å‘˜ä¸ªäººå·¥ä½œå°.lnk"
-
-powershell -NoProfile -Command "$ws = New-Object -ComObject WScript.Shell; $s = $ws.CreateShortcut('%STARTUP%'); $s.TargetPath = 'wscript.exe'; $s.Arguments = '\"%TARGET%\"'; $s.WorkingDirectory = '%~dp0'; $s.Save()"
-
+cd /d "%~dp0"
+powershell -NoProfile -Command "$ws = New-Object -ComObject WScript.Shell; $lnk = Join-Path ([Environment]::GetFolderPath('Startup')) 'º«ÀÏÊ¦µÄ¸¨µ¼Ô±¹¤×÷Ì¨.lnk'; $s = $ws.CreateShortcut($lnk); $s.TargetPath = (Join-Path '%~dp0' 'backend\.venv\Scripts\pythonw.exe'); $s.Arguments = '"' + (Join-Path '%~dp0' 'backend\launcher.py') + '" --silent'; $s.WorkingDirectory = '%~dp0'; $s.IconLocation = (Join-Path '%~dp0' 'backend\app_icon.ico'); $s.Save()"
 echo.
-echo [å·²å®Œæˆ] å·²å¼€å¯ã€Œè¾…å¯¼å‘˜ä¸ªäººå·¥ä½œå°ã€å¼€æœºè‡ªå¯ï¼ˆåå°é™é»˜è¿è¡Œï¼‰ã€‚
-echo å¼€æœºåç›´æ¥æ‰“å¼€æµè§ˆå™¨è®¿é—® http://127.0.0.1:8765 å³å¯ä½¿ç”¨ã€‚
-echo å¦‚éœ€å…³é—­ï¼Œè¯·åŒå‡»ã€Œå–æ¶ˆå¼€æœºè‡ªå¯.batã€ã€‚
+echo [ÒÑÍê³É] ÒÑ¿ªÆô¿ª»ú×ÔÆô£¨ºóÌ¨¾²Ä¬ÔËĞĞ£¬ÎŞºÚ¿ò£©¡£
+echo ¿ª»úºóÖ±½Óµã»÷×ÀÃæ¿ì½İ·½Ê½»ò·ÃÎÊ http://127.0.0.1:8765 ¼´¿ÉÊ¹ÓÃ¡£
 echo.
 pause

@@ -1,5 +1,80 @@
 <template>
   <div class="settings-page">
+    <!-- 0. 软件版本与一键更新（在线一键更新 + 拖入离线升级包双保险） -->
+    <section id="updates" class="card-block wb-card">
+      <div class="block-head">
+        <div>
+          <div class="block-title" style="margin-bottom: 4px">软件版本与一键更新</div>
+          <div class="ver-meta tabular-nums">
+            当前版本：电脑端 <strong>v{{ updateInfo.version }}</strong> · 安卓端 v{{ updateInfo.apk_version }}
+            <span v-if="updateInfo.build_date"> · {{ updateInfo.build_date }}</span>
+            <span v-if="updateInfo.last_update?.applied_at"> · 上次升级 {{ updateInfo.last_update.applied_at }}</span>
+          </div>
+        </div>
+        <div class="backup-actions">
+          <el-button type="primary" :loading="checkingUpdate" :disabled="applyingUpdate" @click="checkOnlineUpdate">
+            <el-icon><Refresh /></el-icon>
+            <span>检查在线更新</span>
+          </el-button>
+        </div>
+      </div>
+
+      <!-- 正在重启应用升级进度提示 -->
+      <div v-if="applyingUpdate" class="update-progress-box">
+        <div class="upd-prog-title">{{ updateProgressText }}</div>
+        <div v-if="updateSnapshotName" class="upd-prog-sub">
+          已自动创建安全快照：{{ updateSnapshotName }}（个人数据与归档资料绝不受影响）
+        </div>
+      </div>
+
+      <!-- 在线检查结果 -->
+      <div v-else-if="onlineCheckRes" class="update-result-box" :class="onlineCheckRes.has_update ? 'has-new' : ''">
+        <template v-if="onlineCheckRes.ok && onlineCheckRes.has_update">
+          <div class="upd-res-head">
+            <div>
+              <strong>发现新版本 v{{ onlineCheckRes.latest_version }}</strong>
+              <span class="upd-via tabular-nums">
+                {{ onlineCheckRes.via_source }}<template v-if="onlineCheckRes.package_size"> · {{ formatSize(onlineCheckRes.package_size) }}</template>
+              </span>
+            </div>
+            <el-button type="primary" size="small" @click="runOnlineUpdate">
+              立即在线升级
+            </el-button>
+          </div>
+          <div v-if="onlineCheckRes.release_notes" class="upd-notes">{{ onlineCheckRes.release_notes }}</div>
+        </template>
+        <template v-else-if="onlineCheckRes.ok">
+          <div class="upd-ok-line">当前已是最新版本 v{{ onlineCheckRes.current_version }}（通过 {{ onlineCheckRes.via_source }} 检测）</div>
+        </template>
+        <template v-else>
+          <div class="upd-offline-line">{{ onlineCheckRes.detail }}</div>
+        </template>
+      </div>
+
+      <!-- 离线双保险：直接拖入 .wbupd 升级包 -->
+      <input
+        ref="updateFileInputRef"
+        type="file"
+        accept=".wbupd,.zip"
+        style="display: none"
+        @change="onUpdateFilePicked"
+      />
+      <div
+        class="update-drop-zone"
+        :class="{ active: updateDragging, disabled: applyingUpdate }"
+        @click="!applyingUpdate && updateFileInputRef?.click()"
+        @dragover.prevent="!applyingUpdate && (updateDragging = true)"
+        @dragleave.prevent="updateDragging = false"
+        @drop.prevent="onUpdateFileDropped"
+      >
+        <el-icon :size="20" class="upd-drop-icon"><UploadFilled /></el-icon>
+        <div class="upd-drop-text">
+          <div class="upd-drop-main">或直接拖入 / 点击选择 .wbupd 离线升级包一键升级</div>
+          <div class="upd-drop-sub">升级前自动备份数据库，仅更新程序与内置安卓安装包，绝不触碰学生数据与归档文件</div>
+        </div>
+      </div>
+    </section>
+
     <!-- 1. 界面风格与基础设置 -->
     <section class="card-block wb-card">
       <div class="block-title">界面风格与提醒规则</div>
@@ -50,6 +125,123 @@
         </el-form-item>
       </el-form>
     </section>
+
+    <!-- 1.5 隐私密码锁 -->
+    <section class="card-block wb-card">
+      <div class="block-head">
+        <div class="block-title">隐私密码锁（防止他人使用电脑时浏览工作台资料）</div>
+        <div class="lock-status-row">
+          <span class="lock-state-dot" :class="{ on: lockEnabled }"></span>
+          <span class="lock-state-text">{{ lockEnabled ? '已开启保护' : '未开启' }}</span>
+          <el-button v-if="lockEnabled" size="small" @click="lockNow">立即锁屏</el-button>
+        </div>
+      </div>
+
+      <p class="lock-desc">
+        开启后，重新打开工作台、重启电脑、点击顶部「锁屏」（快捷键 <code>Ctrl+Shift+L</code>）或超过设定时间无操作时，都会自动锁定界面并拦截所有后台数据接口。
+      </p>
+
+      <!-- 未开启：首次设置密码 -->
+      <el-form
+        v-if="!lockEnabled"
+        :model="lockForm"
+        label-width="140px"
+        style="margin-top: 16px; max-width: 680px"
+      >
+        <el-form-item label="设置隐私密码" required>
+          <el-input
+            v-model="lockForm.new_password"
+            type="password"
+            show-password
+            placeholder="至少 4 位，建议字母或数字组合"
+            style="width: 280px"
+          />
+        </el-form-item>
+        <el-form-item label="再次确认密码" required>
+          <el-input
+            v-model="lockForm.confirm_password"
+            type="password"
+            show-password
+            placeholder="请再次输入密码"
+            style="width: 280px"
+          />
+        </el-form-item>
+        <el-form-item label="密码提示（可选）">
+          <el-input
+            v-model="lockForm.hint"
+            placeholder="例如：常用办公密码（仅给自己看的提示）"
+            style="width: 280px"
+          />
+        </el-form-item>
+        <el-form-item label="无操作自动锁屏">
+          <el-select v-model="lockForm.auto_lock_minutes" style="width: 250px">
+            <el-option :value="5" label="5 分钟后自动锁屏" />
+            <el-option :value="15" label="15 分钟后自动锁屏（推荐）" />
+            <el-option :value="30" label="30 分钟后自动锁屏" />
+            <el-option :value="60" label="60 分钟后自动锁屏" />
+            <el-option :value="0" label="不自动锁屏（仅手动/重启锁）" />
+          </el-select>
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" :loading="lockSaving" @click="enableLock">开启隐私密码锁</el-button>
+        </el-form-item>
+      </el-form>
+
+      <!-- 已开启：偏好设置 + 修改/关闭密码 -->
+      <div v-else style="margin-top: 16px; max-width: 680px">
+        <el-form :model="lockPrefs" label-width="140px">
+          <el-form-item label="密码提示">
+            <el-input v-model="lockPrefs.hint" placeholder="留空则锁屏页不显示提示" style="width: 280px" />
+          </el-form-item>
+          <el-form-item label="无操作自动锁屏">
+            <el-select v-model="lockPrefs.auto_lock_minutes" style="width: 250px">
+              <el-option :value="5" label="5 分钟后自动锁屏" />
+              <el-option :value="15" label="15 分钟后自动锁屏" />
+              <el-option :value="30" label="30 分钟后自动锁屏" />
+              <el-option :value="60" label="60 分钟后自动锁屏" />
+              <el-option :value="0" label="不自动锁屏（仅手动/重启锁）" />
+            </el-select>
+          </el-form-item>
+          <el-form-item>
+            <el-button type="primary" @click="saveLockPrefs">保存锁屏设置</el-button>
+            <el-button @click="changePwdDialog = true">修改密码</el-button>
+            <el-button type="danger" plain @click="disablePwdDialog = true">关闭密码锁</el-button>
+          </el-form-item>
+        </el-form>
+      </div>
+    </section>
+
+    <!-- 修改隐私密码弹窗 -->
+    <el-dialog v-model="changePwdDialog" title="修改隐私密码" width="440px">
+      <el-form :model="changeForm" label-width="96px">
+        <el-form-item label="当前密码" required>
+          <el-input v-model="changeForm.current_password" type="password" show-password />
+        </el-form-item>
+        <el-form-item label="新密码" required>
+          <el-input v-model="changeForm.new_password" type="password" show-password placeholder="至少 4 位" />
+        </el-form-item>
+        <el-form-item label="确认新密码" required>
+          <el-input v-model="changeForm.confirm_password" type="password" show-password />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="changePwdDialog = false">取消</el-button>
+        <el-button type="primary" :loading="lockSaving" @click="submitChangePassword">确认修改</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 关闭隐私密码锁弹窗 -->
+    <el-dialog v-model="disablePwdDialog" title="关闭隐私密码锁" width="420px">
+      <el-form label-width="96px">
+        <el-form-item label="当前密码" required>
+          <el-input v-model="disablePwdInput" type="password" show-password placeholder="验证当前密码后关闭" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="disablePwdDialog = false">取消</el-button>
+        <el-button type="danger" :loading="lockSaving" @click="submitDisableLock">确认关闭</el-button>
+      </template>
+    </el-dialog>
 
     <!-- 2. 国内大模型 API 配置 -->
     <section class="card-block wb-card">
@@ -132,10 +324,38 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { settingsApi, backupApi } from '@/api'
+import { settingsApi, backupApi, authApi, updatesApi } from '@/api'
 import { useTheme } from '@/composables/useTheme'
+import { usePrivacyLock } from '@/composables/usePrivacyLock'
 
 const { currentTheme, themes, setTheme, setTeacherNameLocal } = useTheme()
+const { lockEnabled, passwordHint, autoLockMinutes, checkAuthStatus, lockNow } = usePrivacyLock()
+
+// 软件更新状态
+const updateInfo = ref({ version: '1.5.0', apk_version: '1.1.0', build_date: '', last_update: null })
+const checkingUpdate = ref(false)
+const onlineCheckRes = ref(null)
+const applyingUpdate = ref(false)
+const updateProgressText = ref('')
+const updateSnapshotName = ref('')
+const updateFileInputRef = ref(null)
+const updateDragging = ref(false)
+
+const lockSaving = ref(false)
+const lockForm = ref({
+  new_password: '',
+  confirm_password: '',
+  hint: '',
+  auto_lock_minutes: 15
+})
+const lockPrefs = ref({
+  hint: '',
+  auto_lock_minutes: 15
+})
+const changePwdDialog = ref(false)
+const changeForm = ref({ current_password: '', new_password: '', confirm_password: '' })
+const disablePwdDialog = ref(false)
+const disablePwdInput = ref('')
 
 const presets = ref({})
 const keyMasked = ref('')
@@ -227,13 +447,13 @@ async function saveAiConfig() {
 async function testAi() {
   testingAi.value = true
   try {
-    const payload = aiForm.value.ai_api_key.trim()
-      ? {
-          base_url: aiForm.value.ai_base_url.trim(),
-          model: aiForm.value.ai_model.trim(),
-          api_key: aiForm.value.ai_api_key.trim()
-        }
-      : {}
+    const payload = {
+      base_url: aiForm.value.ai_base_url.trim(),
+      model: aiForm.value.ai_model.trim()
+    }
+    if (aiForm.value.ai_api_key.trim()) {
+      payload.api_key = aiForm.value.ai_api_key.trim()
+    }
     const res = await settingsApi.testAi(payload)
     ElMessage.success(`连接成功！模型回复：${res.reply}`)
   } catch (e) {
@@ -306,9 +526,224 @@ function formatSize(bytes) {
   return `${(bytes / 1024 / 1024).toFixed(2)} MB`
 }
 
+async function enableLock() {
+  if (lockForm.value.new_password.trim().length < 4) {
+    ElMessage.warning('隐私密码长度至少为 4 位')
+    return
+  }
+  if (lockForm.value.new_password !== lockForm.value.confirm_password) {
+    ElMessage.warning('两次输入的密码不一致')
+    return
+  }
+  lockSaving.value = true
+  try {
+    await authApi.setup({
+      new_password: lockForm.value.new_password,
+      hint: lockForm.value.hint,
+      auto_lock_minutes: lockForm.value.auto_lock_minutes
+    })
+    lockForm.value.new_password = ''
+    lockForm.value.confirm_password = ''
+    await syncLockState()
+    ElMessage.success('隐私密码锁已开启，顶部已新增「锁屏」快捷按钮')
+  } catch (e) {
+    ElMessage.error(e?.response?.data?.detail || '设置失败')
+  } finally {
+    lockSaving.value = false
+  }
+}
+
+async function saveLockPrefs() {
+  try {
+    await authApi.updatePrefs({
+      hint: lockPrefs.value.hint,
+      auto_lock_minutes: lockPrefs.value.auto_lock_minutes
+    })
+    await syncLockState()
+    ElMessage.success('锁屏设置已保存')
+  } catch (e) {
+    ElMessage.error(e?.response?.data?.detail || '保存失败')
+  }
+}
+
+async function submitChangePassword() {
+  if (changeForm.value.new_password.trim().length < 4) {
+    ElMessage.warning('新密码长度至少为 4 位')
+    return
+  }
+  if (changeForm.value.new_password !== changeForm.value.confirm_password) {
+    ElMessage.warning('两次输入的新密码不一致')
+    return
+  }
+  lockSaving.value = true
+  try {
+    await authApi.setup({
+      current_password: changeForm.value.current_password,
+      new_password: changeForm.value.new_password,
+      hint: lockPrefs.value.hint,
+      auto_lock_minutes: lockPrefs.value.auto_lock_minutes
+    })
+    changeForm.value = { current_password: '', new_password: '', confirm_password: '' }
+    changePwdDialog.value = false
+    await syncLockState()
+    ElMessage.success('隐私密码已修改')
+  } catch (e) {
+    ElMessage.error(e?.response?.data?.detail || '修改失败')
+  } finally {
+    lockSaving.value = false
+  }
+}
+
+async function submitDisableLock() {
+  if (!disablePwdInput.value) {
+    ElMessage.warning('请输入当前密码')
+    return
+  }
+  lockSaving.value = true
+  try {
+    await authApi.disable(disablePwdInput.value)
+    disablePwdInput.value = ''
+    disablePwdDialog.value = false
+    await syncLockState()
+    ElMessage.success('已关闭隐私密码锁')
+  } catch (e) {
+    ElMessage.error(e?.response?.data?.detail || '验证失败')
+  } finally {
+    lockSaving.value = false
+  }
+}
+
+async function syncLockState() {
+  await checkAuthStatus()
+  lockPrefs.value = {
+    hint: passwordHint.value,
+    auto_lock_minutes: autoLockMinutes.value
+  }
+}
+
+async function loadUpdateInfo() {
+  try {
+    updateInfo.value = await updatesApi.info()
+  } catch (e) {}
+}
+
+async function checkOnlineUpdate() {
+  checkingUpdate.value = true
+  try {
+    onlineCheckRes.value = await updatesApi.check()
+    if (onlineCheckRes.value.ok && !onlineCheckRes.value.has_update) {
+      ElMessage.success(`当前已是最新版本 v${onlineCheckRes.value.current_version}`)
+    }
+  } catch (e) {
+    onlineCheckRes.value = {
+      ok: false,
+      has_update: false,
+      detail: '无法连接到在线更新源，请使用下方拖入 .wbupd 离线升级包完成升级。'
+    }
+  } finally {
+    checkingUpdate.value = false
+  }
+}
+
+async function waitForRestartAndReload(targetVersion) {
+  updateProgressText.value = `正在安全替换程序并重启至 v${targetVersion}，请勿关闭页面...`
+  await new Promise((r) => setTimeout(r, 2400))
+  for (let i = 0; i < 28; i++) {
+    try {
+      const h = await updatesApi.health()
+      if (h && h.status === 'ok') {
+        const finalVer = h.version || targetVersion
+        updateProgressText.value = `已升级至 v${finalVer}，正在刷新进入新版工作台...`
+        ElMessage.success(`已成功升级至 v${finalVer}`)
+        setTimeout(() => {
+          window.location.replace(`/?v=${encodeURIComponent(finalVer)}`)
+        }, 700)
+        return
+      }
+    } catch (e) {
+      // 重启过渡期间端口短暂断开属于正常现象
+    }
+    await new Promise((r) => setTimeout(r, 1200))
+  }
+  applyingUpdate.value = false
+  ElMessage.warning('重启耗时较长，请稍后手动刷新浏览器页面查看是否已升级完成')
+}
+
+async function runOnlineUpdate() {
+  if (!onlineCheckRes.value?.package_url) return
+  try {
+    await ElMessageBox.confirm(
+      `确认在线升级至 v${onlineCheckRes.value.latest_version} 吗？系统会先自动备份当前数据库，随后短暂重启约 5 秒。`,
+      '在线一键升级',
+      { type: 'info', confirmButtonText: '立即升级', cancelButtonText: '取消' }
+    )
+  } catch {
+    return
+  }
+  applyingUpdate.value = true
+  updateSnapshotName.value = ''
+  updateProgressText.value = `正在下载并校验 v${onlineCheckRes.value.latest_version} 升级包...`
+  try {
+    const res = await updatesApi.applyOnline({
+      package_url: onlineCheckRes.value.package_url,
+      package_sha256: onlineCheckRes.value.package_sha256 || '',
+      mirror_prefix: onlineCheckRes.value.mirror_prefix || ''
+    })
+    if (res.already_latest) {
+      applyingUpdate.value = false
+      ElMessage.success('当前已是最新版本')
+      return
+    }
+    updateSnapshotName.value = res.snapshot || ''
+    await waitForRestartAndReload(res.target_version)
+  } catch (e) {
+    applyingUpdate.value = false
+    ElMessage.error(e?.response?.data?.detail || '在线升级失败，可改用拖入离线升级包')
+  }
+}
+
+async function runOfflineUpdateFile(file) {
+  if (!file) return
+  try {
+    await ElMessageBox.confirm(
+      `确认使用「${file.name}」进行一键升级吗？系统会先自动校验完整性并备份数据库，随后重启约 5 秒。`,
+      '离线升级包确认',
+      { type: 'info', confirmButtonText: '开始升级', cancelButtonText: '取消' }
+    )
+  } catch {
+    return
+  }
+  applyingUpdate.value = true
+  updateSnapshotName.value = ''
+  updateProgressText.value = `正在校验并解包「${file.name}」...`
+  try {
+    const res = await updatesApi.applyFile(file)
+    updateSnapshotName.value = res.snapshot || ''
+    await waitForRestartAndReload(res.target_version)
+  } catch (e) {
+    applyingUpdate.value = false
+    ElMessage.error(e?.response?.data?.detail || '升级包校验失败，请检查文件是否完整')
+  }
+}
+
+function onUpdateFilePicked(e) {
+  const f = e.target.files?.[0]
+  e.target.value = ''
+  runOfflineUpdateFile(f)
+}
+
+function onUpdateFileDropped(e) {
+  updateDragging.value = false
+  if (applyingUpdate.value) return
+  const f = e.dataTransfer?.files?.[0]
+  runOfflineUpdateFile(f)
+}
+
 onMounted(() => {
+  loadUpdateInfo()
   loadSettings()
   loadBackups()
+  syncLockState()
 })
 </script>
 
@@ -348,6 +783,12 @@ onMounted(() => {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
+}
+
+@media (max-width: 768px) {
+  .theme-cards {
+    grid-template-columns: 1fr;
+  }
 }
 
 .theme-card {
@@ -417,6 +858,149 @@ onMounted(() => {
 .backup-dir-tip {
   margin-top: 10px;
   font-size: 12.5px;
+  color: var(--wb-text-muted);
+}
+
+.lock-status-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lock-state-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--wb-text-muted);
+}
+
+.lock-state-dot.on {
+  background: var(--wb-semantic-ok);
+}
+
+.lock-state-text {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--wb-text-secondary);
+}
+
+.lock-desc {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--wb-text-secondary);
+  line-height: 1.6;
+}
+
+.ver-meta {
+  font-size: 12.5px;
+  color: var(--wb-text-secondary);
+}
+
+.update-progress-box {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--wb-primary-soft);
+  border: 1px solid var(--wb-primary);
+  color: var(--wb-primary);
+}
+
+.upd-prog-title {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.upd-prog-sub {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--wb-text-secondary);
+}
+
+.update-result-box {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--wb-bg-soft);
+  border: 1px solid var(--wb-border);
+  font-size: 13px;
+}
+
+.update-result-box.has-new {
+  background: var(--wb-primary-soft);
+  border-color: var(--wb-primary);
+}
+
+.upd-res-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.upd-via {
+  margin-left: 8px;
+  font-size: 12px;
+  color: var(--wb-text-muted);
+}
+
+.upd-notes {
+  margin-top: 8px;
+  font-size: 12.5px;
+  color: var(--wb-text-secondary);
+  white-space: pre-wrap;
+  line-height: 1.6;
+}
+
+.upd-ok-line {
+  color: var(--wb-semantic-ok);
+  font-weight: 500;
+}
+
+.upd-offline-line {
+  color: var(--wb-text-secondary);
+  line-height: 1.6;
+}
+
+.update-drop-zone {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  border: 1.5px dashed var(--wb-border-strong);
+  background: var(--wb-bg-soft);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  transition: border-color var(--wb-dur-fast) var(--wb-ease),
+              background-color var(--wb-dur-fast) var(--wb-ease);
+}
+
+.update-drop-zone:hover,
+.update-drop-zone.active {
+  border-color: var(--wb-primary);
+  background: var(--wb-primary-soft);
+}
+
+.update-drop-zone.disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.upd-drop-icon {
+  color: var(--wb-primary);
+  flex-shrink: 0;
+}
+
+.upd-drop-main {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--wb-text-primary);
+}
+
+.upd-drop-sub {
+  margin-top: 2px;
+  font-size: 12px;
   color: var(--wb-text-muted);
 }
 </style>
