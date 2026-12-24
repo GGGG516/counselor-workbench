@@ -88,7 +88,7 @@ def build_wbupd(version: str, apk_version: str, apk_version_code: int, github_re
     files = collect_release_files()
     assert files, "No files collected for update package"
 
-    pkg_name = f"韩老师工作台_升级包_v{version}.wbupd"
+    pkg_name = f"han-workbench-update-v{version}.wbupd"
     pkg_path = RELEASES_DIR / pkg_name
     file_hashes = {}
 
@@ -113,9 +113,9 @@ def build_wbupd(version: str, apk_version: str, apk_version_code: int, github_re
     pkg_sha256 = hashlib.sha256(pkg_bytes).hexdigest()
     pkg_size = len(pkg_bytes)
 
-    # 同步复制最新 APK 到 releases/ 并写入 SHA-256，供安卓 App 一键在线检查并安全安装
+    # 同步复制最新 APK 到 releases/（纯 ASCII 文件名防止 GitHub Releases 改写中文附件名导致 404）
     apk_src = BASE_DIR / "韩老师工作台_安卓版.apk"
-    apk_asset_name = "韩老师工作台_安卓版.apk"
+    apk_asset_name = f"han-workbench-android-v{apk_version}.apk"
     apk_out = RELEASES_DIR / apk_asset_name
     apk_size = 0
     apk_sha256 = ""
