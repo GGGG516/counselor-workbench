@@ -1,12 +1,17 @@
 import json
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, File, HTTPException, UploadFile
 from pydantic import BaseModel
 
 from app.database import _ensure_ai_tables, db_session
 from app.services.ai_client import get_ai_config, get_vision_config, is_text_only_model
-from app.services.assistant_service import confirm_and_execute_action, process_chat_turn
+from app.services.assistant_service import (
+    confirm_and_execute_action,
+    process_chat_turn,
+    save_uploaded_file,
+)
+from app.services.file_parser import TARGET_SCHEMAS, infer_table_mapping
 
 router = APIRouter(prefix="/api/assistant", tags=["assistant"])
 
@@ -15,6 +20,7 @@ class ChatPayload(BaseModel):
     session_id: Optional[int] = None
     message: str = ""
     images: List[str] = []
+    file_ids: List[str] = []
 
 
 class ConfirmActionPayload(BaseModel):
@@ -46,6 +52,43 @@ def assistant_status():
     }
 
 
+@router.get("/schemas")
+def assistant_schemas():
+    return {"schemas": TARGET_SCHEMAS}
+
+
+@router.post("/files/upload")
+async def upload_assistant_file(file: UploadFile = File(...)):
+    raw = await file.read()
+    try:
+        return save_uploaded_file(file.filename or "未命名文件", raw)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"文件解析失败：{e}")
+
+
+class RematchPayload(BaseModel):
+    target_table: str
+
+
+@router.post("/files/{file_id}/rematch")
+def rematch_uploaded_file(file_id: str, payload: RematchPayload):
+    if payload.target_table not in TARGET_SCHEMAS:
+        raise HTTPException(status_code=400, detail="不支持的目标模块")
+    with db_session() as conn:
+        _ensure_ai_tables(conn)
+        row = conn.execute(
+            "SELECT filename, headers_json, rows_json FROM ai_uploaded_files WHERE file_id = ?",
+            (file_id,),
+        ).fetchone()
+    if not row:
+        raise HTTPException(status_code=404, detail="文件记录不存在")
+    headers = json.loads(row["headers_json"] or "[]")
+    rows = json.loads(row["rows_json"] or "[]")
+    return infer_table_mapping(row["filename"], headers, rows, preferred_target=payload.target_table)
+
+
 @router.get("/sessions")
 def list_sessions():
     with db_session() as conn:
@@ -74,6 +117,7 @@ def get_session_messages(session_id: int):
             "role": r["role"],
             "content": r["content"],
             "images": json.loads(r["images_json"] or "[]"),
+            "files": json.loads(r["files_json"] or "[]") if "files_json" in r.keys() else [],
             "actions": json.loads(r["actions_json"] or "[]"),
             "masked_notice": r["masked_notice"] or "",
             "created_at": r["created_at"],
@@ -96,6 +140,7 @@ def send_chat(payload: ChatPayload):
             session_id=payload.session_id,
             user_text=payload.message,
             images=payload.images,
+            file_ids=payload.file_ids,
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))

@@ -304,6 +304,288 @@ public final class ExcelHelper {
         return sb.toString();
     }
 
+    /**
+     * 通用文件解析（供手机端 AI 助手使用）：
+     * 支持任意表头的 .xlsx/.xlsm/.csv/.tsv、Word (.docx 段落与表格) 以及 .txt/.md/.json。
+     */
+    public static String parseGenericFileToJson(String filename, byte[] rawBytes) throws Exception {
+        if (rawBytes == null || rawBytes.length == 0) {
+            throw new IllegalArgumentException("文件内容为空");
+        }
+        if (rawBytes.length > 15 * 1024 * 1024) {
+            throw new IllegalArgumentException("单个文件不能超过 15 MB");
+        }
+        String safeName = (filename == null || filename.trim().isEmpty()) ? "未命名文件" : filename.trim();
+        String lower = safeName.toLowerCase(Locale.ROOT);
+        if (lower.endsWith(".xls")) {
+            throw new IllegalArgumentException("暂不支持旧版 .xls 格式，请先在 WPS/Excel 中另存为 .xlsx");
+        }
+        if (lower.endsWith(".doc")) {
+            throw new IllegalArgumentException("暂不支持旧版 .doc 格式，请先在 WPS/Word 中另存为 .docx");
+        }
+
+        String fileKind = "document";
+        List<String> headers = new ArrayList<>();
+        List<List<String>> dataRows = new ArrayList<>();
+        String textContent = "";
+
+        if (lower.endsWith(".xlsx") || lower.endsWith(".xlsm")) {
+            List<List<String>> rawRows = parseXlsxRows(rawBytes);
+            NormalizedTable nt = normalizeRawTable(rawRows);
+            if (nt.headers.isEmpty() || nt.rows.isEmpty()) {
+                throw new IllegalArgumentException("未在 Excel 表格中读取到有效数据行");
+            }
+            fileKind = "table";
+            headers = nt.headers;
+            dataRows = nt.rows;
+        } else if (lower.endsWith(".csv") || lower.endsWith(".tsv")) {
+            String txt = decodeText(rawBytes);
+            List<List<String>> rawRows = lower.endsWith(".tsv") ? parseTsv(txt) : parseCsv(txt);
+            NormalizedTable nt = normalizeRawTable(rawRows);
+            if (nt.headers.isEmpty() || nt.rows.isEmpty()) {
+                throw new IllegalArgumentException("未在表格文件中读取到有效数据行");
+            }
+            fileKind = "table";
+            headers = nt.headers;
+            dataRows = nt.rows;
+        } else if (lower.endsWith(".docx")) {
+            DocxParsed dp = parseDocx(rawBytes);
+            textContent = dp.text;
+            if (dp.table.size() >= 2) {
+                NormalizedTable nt = normalizeRawTable(dp.table);
+                if (!nt.headers.isEmpty() && !nt.rows.isEmpty()) {
+                    fileKind = "table";
+                    headers = nt.headers;
+                    dataRows = nt.rows;
+                }
+            }
+            if ("document".equals(fileKind) && textContent.trim().isEmpty()) {
+                throw new IllegalArgumentException("Word 文档中未找到可提取的内容");
+            }
+        } else if (lower.endsWith(".txt") || lower.endsWith(".md") || lower.endsWith(".json")) {
+            textContent = decodeText(rawBytes).trim();
+            if (textContent.length() > 20000) textContent = textContent.substring(0, 20000);
+            if (textContent.isEmpty()) {
+                throw new IllegalArgumentException("文本文件内容为空");
+            }
+            fileKind = "document";
+        } else {
+            throw new IllegalArgumentException("支持 .xlsx、.xlsm、.csv、.tsv、.docx、.txt、.md 格式文件");
+        }
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("{\"file_kind\":").append(jsonQuote(fileKind))
+          .append(",\"filename\":").append(jsonQuote(safeName))
+          .append(",\"row_count\":").append(dataRows.size())
+          .append(",\"text_content\":").append(jsonQuote(textContent))
+          .append(",\"headers\":[");
+        for (int i = 0; i < headers.size(); i++) {
+            if (i > 0) sb.append(',');
+            sb.append(jsonQuote(headers.get(i)));
+        }
+        sb.append("],\"rows\":[");
+        int maxRows = Math.min(dataRows.size(), 1500);
+        for (int r = 0; r < maxRows; r++) {
+            if (r > 0) sb.append(',');
+            sb.append('[');
+            List<String> row = dataRows.get(r);
+            for (int c = 0; c < headers.size(); c++) {
+                if (c > 0) sb.append(',');
+                sb.append(jsonQuote(c < row.size() ? row.get(c) : ""));
+            }
+            sb.append(']');
+        }
+        sb.append("]}");
+        return sb.toString();
+    }
+
+    private static final class NormalizedTable {
+        final List<String> headers;
+        final List<List<String>> rows;
+        NormalizedTable(List<String> h, List<List<String>> r) { this.headers = h; this.rows = r; }
+    }
+
+    private static final class DocxParsed {
+        final String text;
+        final List<List<String>> table;
+        DocxParsed(String t, List<List<String>> tbl) { this.text = t; this.table = tbl; }
+    }
+
+    private static final String[] SMART_HEADER_KWS = {
+            "学号", "学籍号", "姓名", "性别", "年级", "专业", "班级", "宿舍", "寝室", "电话", "手机",
+            "联系", "籍贯", "家长", "政治面貌", "备注", "关注", "风险", "就业", "去向", "单位", "薪资",
+            "月薪", "行业", "地区", "谈话", "日期", "主题", "方式", "跟进", "待办", "提醒", "标题", "时间", "序号"
+    };
+
+    private static NormalizedTable normalizeRawTable(List<List<String>> rawRows) {
+        List<List<String>> nonEmpty = new ArrayList<>();
+        for (List<String> r : rawRows) {
+            boolean hasAny = false;
+            List<String> clean = new ArrayList<>(r.size());
+            for (String cell : r) {
+                String v = cell == null ? "" : cell.trim();
+                if (!v.isEmpty()) hasAny = true;
+                clean.add(v);
+            }
+            if (hasAny) nonEmpty.add(clean);
+        }
+        if (nonEmpty.size() < 2) {
+            return new NormalizedTable(new ArrayList<>(), new ArrayList<>());
+        }
+
+        // 在前 10 行中自动穿透合并大标题寻找真实表头行（确保其后至少有 1 行数据）
+        int bestIdx = 0;
+        double bestScore = -1e9;
+        int scanLimit = Math.min(10, nonEmpty.size() - 1);
+        for (int i = 0; i < scanLimit; i++) {
+            List<String> row = nonEmpty.get(i);
+            int filled = 0;
+            double score = 0;
+            for (String c : row) {
+                if (c.isEmpty()) continue;
+                filled++;
+                score += 1.0;
+                if (c.length() <= 10) {
+                    score += 1.0;
+                    for (String kw : SMART_HEADER_KWS) {
+                        if (c.contains(kw)) { score += 4.0; break; }
+                    }
+                } else if (c.length() <= 18) {
+                    score += 0.3;
+                }
+                if (c.matches("\\d{6,}") || c.matches(".*\\d{4}[-/年.]\\d{1,2}[-/月.]\\d{1,2}.*")) {
+                    score -= 4.0;
+                }
+            }
+            if (filled < 2) continue;
+            if (score > bestScore) { bestScore = score; bestIdx = i; }
+        }
+
+        List<String> rawHeaders = nonEmpty.get(bestIdx);
+        int maxCols = rawHeaders.size();
+        for (int r = bestIdx + 1; r < Math.min(nonEmpty.size(), bestIdx + 30); r++) {
+            if (nonEmpty.get(r).size() > maxCols) maxCols = nonEmpty.get(r).size();
+        }
+
+        List<String> allHeaders = new ArrayList<>();
+        Map<String, Integer> seen = new HashMap<>();
+        for (int c = 0; c < maxCols; c++) {
+            String h = (c < rawHeaders.size() && !rawHeaders.get(c).isEmpty()) ? rawHeaders.get(c) : ("列" + (c + 1));
+            int cnt = seen.getOrDefault(h, 0) + 1;
+            seen.put(h, cnt);
+            allHeaders.add(cnt > 1 ? (h + "(" + cnt + ")") : h);
+        }
+
+        List<List<String>> allData = new ArrayList<>();
+        for (int r = bestIdx + 1; r < nonEmpty.size() && allData.size() < 1500; r++) {
+            List<String> src = nonEmpty.get(r);
+            List<String> padded = new ArrayList<>(maxCols);
+            boolean hasAny = false;
+            for (int c = 0; c < maxCols; c++) {
+                String v = c < src.size() ? src.get(c) : "";
+                if (!v.isEmpty()) hasAny = true;
+                padded.add(v);
+            }
+            if (hasAny) allData.add(padded);
+        }
+
+        List<Integer> keepCols = new ArrayList<>();
+        for (int c = 0; c < maxCols; c++) {
+            boolean hasHeader = c < rawHeaders.size() && !rawHeaders.get(c).isEmpty();
+            boolean hasData = false;
+            for (int r = 0; r < Math.min(allData.size(), 50); r++) {
+                if (!allData.get(r).get(c).isEmpty()) { hasData = true; break; }
+            }
+            if (hasHeader || hasData) keepCols.add(c);
+        }
+
+        List<String> finalHeaders = new ArrayList<>();
+        for (int c : keepCols) finalHeaders.add(allHeaders.get(c));
+        List<List<String>> finalRows = new ArrayList<>();
+        for (List<String> row : allData) {
+            List<String> nr = new ArrayList<>(keepCols.size());
+            for (int c : keepCols) nr.add(row.get(c));
+            finalRows.add(nr);
+        }
+        return new NormalizedTable(finalHeaders, finalRows);
+    }
+
+    private static List<List<String>> parseTsv(String text) {
+        List<List<String>> rows = new ArrayList<>();
+        String[] lines = text.split("\\r?\\n");
+        for (String line : lines) {
+            if (line.trim().isEmpty()) continue;
+            String[] parts = line.split("\\t", -1);
+            List<String> r = new ArrayList<>(parts.length);
+            for (String p : parts) r.add(p.trim());
+            rows.add(r);
+        }
+        return rows;
+    }
+
+    private static DocxParsed parseDocx(byte[] rawBytes) throws Exception {
+        byte[] docXml = null;
+        try (ZipInputStream zis = new ZipInputStream(new ByteArrayInputStream(rawBytes))) {
+            ZipEntry entry;
+            byte[] buf = new byte[8192];
+            while ((entry = zis.getNextEntry()) != null) {
+                if ("word/document.xml".equals(entry.getName().replace('\\', '/'))) {
+                    ByteArrayOutputStream out = new ByteArrayOutputStream();
+                    int n;
+                    while ((n = zis.read(buf)) != -1) out.write(buf, 0, n);
+                    docXml = out.toByteArray();
+                    break;
+                }
+            }
+        }
+        if (docXml == null) throw new IllegalArgumentException("无效的 Word (.docx) 文档");
+        Document doc = parseXml(docXml);
+
+        StringBuilder sb = new StringBuilder();
+        NodeList pList = doc.getElementsByTagName("w:p");
+        if (pList.getLength() == 0) pList = doc.getElementsByTagName("p");
+        for (int i = 0; i < pList.getLength(); i++) {
+            String line = extractTextFromElement((Element) pList.item(i)).trim();
+            if (!line.isEmpty()) {
+                if (sb.length() > 0) sb.append('\n');
+                sb.append(line);
+                if (sb.length() >= 20000) break;
+            }
+        }
+
+        List<List<String>> bestTable = new ArrayList<>();
+        NodeList tblList = doc.getElementsByTagName("w:tbl");
+        if (tblList.getLength() == 0) tblList = doc.getElementsByTagName("tbl");
+        for (int t = 0; t < tblList.getLength(); t++) {
+            Element tbl = (Element) tblList.item(t);
+            List<List<String>> tRows = new ArrayList<>();
+            NodeList children = tbl.getChildNodes();
+            for (int r = 0; r < children.getLength(); r++) {
+                Node cn = children.item(r);
+                if (cn.getNodeType() != Node.ELEMENT_NODE) continue;
+                Element tr = (Element) cn;
+                if (!"tr".equals(localName(tr))) continue;
+                List<String> cells = new ArrayList<>();
+                boolean hasAny = false;
+                NodeList trKids = tr.getChildNodes();
+                for (int c = 0; c < trKids.getLength(); c++) {
+                    Node tn = trKids.item(c);
+                    if (tn.getNodeType() != Node.ELEMENT_NODE) continue;
+                    Element tc = (Element) tn;
+                    if (!"tc".equals(localName(tc))) continue;
+                    String val = extractTextFromElement(tc).trim();
+                    if (!val.isEmpty()) hasAny = true;
+                    cells.add(val);
+                }
+                if (hasAny) tRows.add(cells);
+            }
+            if (tRows.size() >= 2 && tRows.get(0).size() >= 2 && tRows.size() > bestTable.size()) {
+                bestTable = tRows;
+            }
+        }
+        return new DocxParsed(sb.toString(), bestTable);
+    }
+
     private static List<List<String>> parseXlsxRows(byte[] rawBytes) throws Exception {
         Map<String, byte[]> entries = new HashMap<>();
         try (ZipInputStream zis = new ZipInputStream(new ByteArrayInputStream(rawBytes))) {
@@ -442,7 +724,8 @@ public final class ExcelHelper {
     }
 
     private static String extractTextFromElement(Element el) {
-        NodeList tList = el.getElementsByTagName("t");
+        NodeList tList = el.getElementsByTagName("w:t");
+        if (tList.getLength() == 0) tList = el.getElementsByTagName("t");
         if (tList.getLength() == 0) {
             return el.getTextContent() == null ? "" : el.getTextContent();
         }

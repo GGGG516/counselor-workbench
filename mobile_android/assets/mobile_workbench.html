@@ -384,6 +384,22 @@ html, body {
   display: inline-flex; align-items: center; justify-content: center;
 }
 .ai-m-send:disabled { opacity: 0.35; }
+.ai-m-files { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.ai-m-fpill {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 8px; border-radius: 7px; font-size: 12px;
+  background: var(--bg-card); border: 1px solid var(--border-strong); color: var(--text-1);
+}
+.ai-m-fpill .meta { font-size: 11px; color: var(--primary); font-weight: 500; }
+.ai-m-fpill button { border: none; background: transparent; color: var(--text-3); padding: 0 2px; font-size: 14px; line-height: 1; }
+.ai-m-maprow {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  padding: 6px 8px; border-radius: 8px; margin-bottom: 5px;
+  background: var(--bg-card); border: 1px solid var(--border);
+}
+.ai-m-mapsrc { flex: 1; min-width: 0; }
+.ai-m-mapname { font-size: 12.5px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ai-m-mapsample { font-size: 11px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -2376,7 +2392,7 @@ function getNativeAppVersion() {
       return JSON.parse(window.AndroidBridge.getAppVersionInfo());
     }
   } catch (e) {}
-  return { versionName: '1.3.0', versionCode: 7 };
+  return { versionName: '1.4.0', versionCode: 8 };
 }
 
 function formatApkSize(bytes) {
@@ -2510,9 +2526,90 @@ const AI_VISION_PRESETS = {
   custom: { name: '自定义兼容 OpenAI 视觉接口', base_url: 'http://127.0.0.1:11434/v1', model: 'qwen2.5vl' }
 };
 
-const AI_ALLOWED_TYPES = new Set(['create_talk', 'create_reminder', 'upsert_student']);
+const AI_ALLOWED_TYPES = new Set(['create_talk', 'create_reminder', 'upsert_student', 'bulk_import']);
 const AI_VALID_METHODS = new Set(['面谈', '宿舍走访', '电话', '微信', '家长沟通']);
 const AI_VALID_RISKS = new Set(['normal', 'watch', 'key', 'high']);
+
+const AI_TARGET_SCHEMAS = {
+  students: {
+    label: '学生信息台账',
+    fields: [
+      ['student_no', '学号（必填）'], ['name', '姓名（必填）'], ['gender', '性别'], ['grade', '年级'],
+      ['major', '专业'], ['class_name', '班级'], ['dorm', '宿舍'], ['phone', '本人电话'],
+      ['hometown', '籍贯'], ['political_status', '政治面貌'], ['parent_name', '家长姓名'],
+      ['parent_phone', '家长联系方式'], ['hobbies', '兴趣爱好'], ['specialties', '特长'],
+      ['risk_level', '关注等级'], ['special_tags', '特殊标记'], ['notes', '备注'],
+      ['__append_notes__', '合并写入备注']
+    ]
+  },
+  employment: {
+    label: '毕业班就业统计',
+    fields: [
+      ['student_no', '学号'], ['name', '姓名（必填）'], ['class_name', '班级'], ['major', '专业'],
+      ['status', '就业去向'], ['employer', '就业单位/院校'], ['industry', '行业类别'],
+      ['city', '就业地区'], ['salary', '月薪(元)'], ['contact', '联系方式'], ['notes', '备注'],
+      ['__append_notes__', '合并写入备注']
+    ]
+  },
+  talks: {
+    label: '谈心谈话记录',
+    fields: [
+      ['student_no', '学号'], ['student_name', '学生姓名'], ['talk_date', '谈话日期'],
+      ['method', '谈话方式'], ['topic', '谈话主题（必填）'], ['content', '谈话内容'],
+      ['follow_up', '后续跟进'], ['risk_level', '风险评估'], ['next_talk_date', '复谈日期'],
+      ['__append_notes__', '合并写入内容']
+    ]
+  },
+  reminders: {
+    label: '待办与日程提醒',
+    fields: [
+      ['title', '待办标题（必填）'], ['remind_at', '提醒时间'], ['priority', '优先级'],
+      ['repeat_type', '重复周期'], ['content', '补充说明'], ['__append_notes__', '合并写入说明']
+    ]
+  }
+};
+
+const AI_SYNONYMS = {
+  students: {
+    student_no: ['学号', '学籍号', '学生学号', '考号', '考生号', '一卡通号'],
+    name: ['姓名', '学生姓名', '学生', '名字'],
+    gender: ['性别'], grade: ['年级', '届别', '入学年份'], major: ['专业', '专业名称'],
+    class_name: ['班级', '行政班', '专业班级', '所在班级'],
+    dorm: ['宿舍', '宿舍号', '寝室', '寝室号', '宿舍楼', '房号', '楼号'],
+    phone: ['本人电话', '联系电话', '手机号', '手机号码', '手机', '电话', '学生电话', '联系方式'],
+    hometown: ['籍贯', '生源地', '户籍', '家庭住址'], political_status: ['政治面貌'],
+    parent_name: ['家长姓名', '监护人', '紧急联系人', '家长'],
+    parent_phone: ['家长联系方式', '家长电话', '家长手机', '父母电话', '父母联系方式', '监护人电话', '紧急联系人电话'],
+    hobbies: ['兴趣爱好', '爱好'], specialties: ['特长', '个人特长'],
+    risk_level: ['关注等级', '风险等级', '重点等级', '预警等级', '预警类别', '预警', '关注类别', '风险类别'],
+    special_tags: ['特殊标记', '标签', '重点类型', '困难类型'], notes: ['备注', '说明', '情况说明', '评语']
+  },
+  employment: {
+    student_no: ['学号', '学籍号'], name: ['姓名', '毕业生姓名', '学生姓名'],
+    class_name: ['班级', '行政班', '专业班级'], major: ['专业', '专业名称'],
+    status: ['就业去向', '去向', '毕业去向', '就业状态', '落实状态', '状态'],
+    employer: ['就业单位/院校', '就业单位', '签约单位', '录用单位', '工作单位', '单位名称', '升学院校', '单位', '公司'],
+    industry: ['行业类别', '行业', '所属行业'], city: ['就业地区', '就业城市', '工作城市', '地区', '城市'],
+    salary: ['月薪(元)', '月薪', '薪资', '起薪', '工资', '待遇'],
+    contact: ['联系方式', '手机号', '手机', '电话', '联系电话'], notes: ['备注', '说明', '跟进情况']
+  },
+  talks: {
+    student_no: ['学号', '学籍号'], student_name: ['学生姓名', '姓名', '谈话对象'],
+    talk_date: ['谈话日期', '谈话时间', '日期'], method: ['谈话方式', '方式', '形式'],
+    topic: ['谈话主题', '主题', '事由', '问题类型'], content: ['谈话内容', '内容', '谈话要点', '情况记录', '纪要'],
+    follow_up: ['后续跟进', '跟进措施', '下一步', '帮扶措施'],
+    risk_level: ['风险评估', '风险等级', '关注等级'], next_talk_date: ['复谈日期', '下次复谈', '计划复谈']
+  },
+  reminders: {
+    title: ['待办标题', '标题', '事项', '任务', '工作内容', '事项名称'],
+    remind_at: ['提醒时间', '截止时间', '时间', '日期', '截止日期'],
+    priority: ['优先级', '重要程度', '紧急程度'], repeat_type: ['重复周期', '重复', '周期'],
+    content: ['补充说明', '说明', '详情', '备注', '内容']
+  }
+};
+
+const aiFileCache = {};
+let aiPendingFiles = [];
 
 function defaultAiCfg() {
   return {
@@ -2574,6 +2671,7 @@ function saveAiSessions() {
         content: m.content,
         // 仅保留当前会话最近 4 条图片缩略图以节省空间
         images: (sIdx === 0 && mIdx >= arr.length - 4) ? (m.images || []) : [],
+        files: m.files || [],
         actions: m.actions || [],
         masked_notice: m.masked_notice || ''
       }))
@@ -2874,12 +2972,331 @@ ${localCtx}
 {
   "reply": "给辅导员的简洁中文回复（总结关键信息、风险提醒或回答问题）",
   "actions": [
-    // 仅在需要记录/新建/修改时输出，纯查询输出空数组 []；严禁任何删除操作。支持 3 种 type：
+    // 仅在需要记录/新建/修改/导入时输出，纯查询输出空数组 []；严禁任何删除操作。支持 4 种 type：
     // 1) "create_talk": data含 student_name, student_no, talk_date("${td}"), method("面谈|宿舍走访|电话|微信|家长沟通"), topic(15字内), content, follow_up, risk_level("normal|watch|key|high"), next_talk_date(留空自动算)
     // 2) "create_reminder": data含 title, content, remind_at("YYYY-MM-DD HH:MM"), repeat_type("once|daily|weekly|monthly"), priority("normal|high|low")
     // 3) "upsert_student": data含 student_no, name, class_name, dorm, phone, risk_level, notes
+    // 4) "bulk_import": 批量导入用户上传的表格，data含 file_id, target_table("students|employment|talks|reminders"), column_mapping({"原列名":"目标字段key或__append_notes__或空串"}), default_values({})
   ]
 }`;
+}
+
+function cleanHeaderTokenJs(h) {
+  return String(h || '').trim().replace(/[\*\s（(]*必填[）)]*|\*+$/g, '').replace(/\s+/g, '').toLowerCase();
+}
+
+function matchHeaderToFieldMobile(header, target) {
+  const clean = cleanHeaderTokenJs(header);
+  if (!clean || ['序号', 'no', 'no.', 'id', 'index'].includes(clean)) return '';
+  const syns = AI_SYNONYMS[target] || {};
+  for (const field of Object.keys(syns)) {
+    for (const a of syns[field]) {
+      if (clean === a.toLowerCase()) return field;
+    }
+  }
+  const fields = Object.keys(syns);
+  for (const field of fields) {
+    const sortedA = [...syns[field]].sort((a, b) => b.length - a.length);
+    for (const a of sortedA) {
+      const al = a.toLowerCase();
+      if (al.length >= 2 && clean.includes(al)) {
+        if (field === 'phone' && /家长|父母|监护|紧急|家庭/.test(clean)) continue;
+        if (field === 'name' && /家长|父母|监护|专业|单位|班级|课程/.test(clean)) continue;
+        return field;
+      }
+    }
+  }
+  return '';
+}
+
+function inferMobileTableMapping(filename, headers, rows, preferredTarget) {
+  const fn = String(filename || '').toLowerCase();
+  const hBlob = (headers || []).join(' ');
+  const scores = { students: 0, employment: 0, talks: 0, reminders: 0 };
+  if (/就业|毕业|去向|签约|考研/.test(fn)) scores.employment += 8;
+  if (/谈心|谈话|走访|心理|约谈/.test(fn)) scores.talks += 8;
+  if (/待办|提醒|日程|排期|任务|工作安排/.test(fn)) scores.reminders += 8;
+  if (/学生|花名册|名单|班级|新生|台账|通讯录/.test(fn)) scores.students += 6;
+  if (/就业|签约|去向|月薪|薪资|行业|录用单位/.test(hBlob)) scores.employment += 10;
+  if (/谈话主题|谈话内容|谈话方式|后续跟进|复谈/.test(hBlob)) scores.talks += 10;
+  if (/提醒时间|截止时间|待办|优先级/.test(hBlob)) scores.reminders += 10;
+  if (/宿舍|寝室|籍贯|家长|政治面貌|学号/.test(hBlob)) scores.students += 6;
+
+  let target = (preferredTarget && AI_TARGET_SCHEMAS[preferredTarget]) ? preferredTarget : 'students';
+  if (!preferredTarget || !AI_TARGET_SCHEMAS[preferredTarget]) {
+    let best = -1;
+    for (const k of Object.keys(scores)) {
+      if (scores[k] > best) { best = scores[k]; target = k; }
+    }
+  }
+  const mapping = {};
+  const used = new Set();
+  for (const h of (headers || [])) {
+    const f = matchHeaderToFieldMobile(h, target);
+    if (f && !used.has(f)) { mapping[h] = f; used.add(f); }
+    else mapping[h] = '';
+  }
+  const defaults = {};
+  if ((target === 'students' || target === 'employment') && !used.has('class_name')) {
+    const m = String(filename || '').match(/(\d{2,4}级?[\u4e00-\u9fa5]{2,12}\d{1,2}班)/);
+    if (m) defaults.class_name = m[1];
+  }
+  return { target_table: target, column_mapping: mapping, default_values: defaults };
+}
+
+function maskSampleCellMobile(header, val) {
+  const s = String(val || '').trim();
+  if (!s) return '';
+  const hl = String(header || '').toLowerCase();
+  if (/^\d{17}[\dXx]$/.test(s)) return '[证件号已脱敏]';
+  if (/^1[3-9]\d{9}$/.test(s)) return '[手机号样例]';
+  if (/学号|学籍|考号/.test(hl)) return `[学号样例(${s.length}位)]`;
+  if (/电话|手机|联系/.test(hl)) return '[电话样例]';
+  if (/姓名|家长|监护|紧急联系人/.test(hl) || hl === '学生') return '[姓名样例]';
+  if (/身份证|证件/.test(hl)) return '[证件号已脱敏]';
+  if (/住址|地址/.test(hl)) return '[地址样例]';
+  return s.replace(/(^|[^\d])1[3-9]\d{9}(?!\d)/g, '$1[手机号样例]').slice(0, 40);
+}
+
+function buildMobileMaskedTablePrompt(frec, privacyMask) {
+  const headers = frec.headers || [];
+  const sampleRows = (frec.rows || []).slice(0, 3);
+  const lines = [
+    '【用户上传的表格文件】',
+    `- file_id: ${frec.file_id}`,
+    `- 文件名: ${frec.filename}（共 ${frec.row_count} 行数据）`,
+    `- 原表表头(${headers.length}列): ${JSON.stringify(headers)}`
+  ];
+  sampleRows.forEach((r, idx) => {
+    const shown = headers.map((h, ci) => privacyMask ? maskSampleCellMobile(h, r[ci]) : String(r[ci] || '').slice(0, 40));
+    lines.push(`- 样例第${idx + 1}行: ${JSON.stringify(shown)}`);
+  });
+  return lines.join('\n');
+}
+
+function buildMobileBulkImportCard(frec, aiData) {
+  const raw = Object.assign({}, aiData || {});
+  const pref = String(raw.target_table || '').trim();
+  const localInf = inferMobileTableMapping(frec.filename, frec.headers, frec.rows, AI_TARGET_SCHEMAS[pref] ? pref : '');
+  const target = AI_TARGET_SCHEMAS[pref] ? pref : localInf.target_table;
+  const validKeys = new Set(AI_TARGET_SCHEMAS[target].fields.map(x => x[0]));
+  const aiMap = (raw.column_mapping && typeof raw.column_mapping === 'object') ? raw.column_mapping : {};
+  const mergedMap = {};
+  (frec.headers || []).forEach(h => {
+    if (Object.prototype.hasOwnProperty.call(aiMap, h)) {
+      const v = String(aiMap[h] || '').trim();
+      mergedMap[h] = validKeys.has(v) ? v : '';
+    } else {
+      mergedMap[h] = localInf.column_mapping[h] || '';
+    }
+  });
+  const defaults = Object.assign({}, localInf.default_values || {});
+  if (raw.default_values && typeof raw.default_values === 'object') {
+    for (const k of Object.keys(raw.default_values)) {
+      if (validKeys.has(k) && String(raw.default_values[k] || '').trim()) {
+        defaults[k] = String(raw.default_values[k]).trim();
+      }
+    }
+  }
+  return {
+    action_id: 'ac_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    type: 'bulk_import',
+    status: 'pending',
+    candidates: [],
+    data: {
+      file_id: frec.file_id,
+      filename: frec.filename,
+      row_count: frec.row_count,
+      headers: frec.headers,
+      sample_rows: (frec.rows || []).slice(0, 3),
+      target_table: target,
+      column_mapping: mergedMap,
+      default_values: defaults
+    }
+  };
+}
+
+function normRiskMobile(val) {
+  const s = String(val || '').trim().toLowerCase();
+  if (s === 'high' || /高危|一级|红色|危机/.test(s)) return 'high';
+  if (s === 'key' || /重点|二级|橙色|预警/.test(s)) return 'key';
+  if (s === 'watch' || /关注|三级|黄色|困难/.test(s)) return 'watch';
+  return 'normal';
+}
+
+function normDateMobile(val, withTime) {
+  let s = String(val || '').trim().replace(/[年月\/\.]/g, '-').replace(/日/g, '');
+  const m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:\s+(\d{1,2}):(\d{1,2}))?/);
+  if (m) {
+    const dp = `${m[1]}-${pad2(m[2])}-${pad2(m[3])}`;
+    if (withTime) return `${dp} ${pad2(m[4] || 9)}:${pad2(m[5] || 0)}`;
+    return dp;
+  }
+  return s;
+}
+
+function normSalaryMobile(val) {
+  const s = String(val || '').trim().toLowerCase().replace(/,|元|\/月/g, '');
+  if (!s) return 0;
+  let mult = 1;
+  if (/[万w]/.test(s)) mult = 10000;
+  else if (/[k千]/.test(s)) mult = 1000;
+  const m = s.match(/\d+(?:\.\d+)?/);
+  return m ? Math.round(parseFloat(m[0]) * mult) : 0;
+}
+
+function normEmpStatusMobile(val) {
+  const s = String(val || '').trim();
+  if (!s) return '待就业';
+  if (/签约|录用|三方|已就业|合同/.test(s)) return '已签约';
+  if (/考研|保研|升学|读研|拟录取|硕士/.test(s)) return '升学考研';
+  if (/出国|出境|留学|境外/.test(s)) return '出国出境';
+  if (/考公|考编|公务员|事业编|选调|入伍|西部计划/.test(s)) return '考公考编';
+  if (/创业/.test(s)) return '自主创业';
+  if (/自由|灵活/.test(s)) return '自由职业';
+  if (/待就业|未就业|求职|暂缓/.test(s)) return '待就业';
+  return s;
+}
+
+function executeMobileBulkImport(frec, targetTable, columnMapping, defaultValues) {
+  const headers = frec.headers || [];
+  const rows = frec.rows || [];
+  const ts = nowStr();
+  let inserted = 0, updated = 0, skipped = 0;
+
+  function extractRow(row) {
+    const rec = Object.assign({}, defaultValues || {});
+    const extra = [];
+    headers.forEach((h, idx) => {
+      const tf = String((columnMapping && columnMapping[h]) || '').trim();
+      if (!tf) return;
+      const v = String((row && row[idx]) || '').trim();
+      if (!v) return;
+      if (tf === '__append_notes__') extra.push(`${h}: ${v}`);
+      else if (rec[tf] && (tf === 'notes' || tf === 'content' || tf === 'special_tags')) rec[tf] += '；' + v;
+      else rec[tf] = v;
+    });
+    return { rec, extra };
+  }
+
+  if (targetTable === 'students') {
+    const stuMap = new Map(state.students.map(s => [s.student_no, s]));
+    const newly = [];
+    for (const row of rows) {
+      const { rec, extra } = extractRow(row);
+      const sno = String(rec.student_no || '').trim();
+      const name = String(rec.name || '').trim();
+      if (!sno || !name) { skipped++; continue; }
+      if (extra.length) rec.notes = (rec.notes ? rec.notes + ' | ' : '') + extra.join('；');
+      if (rec.risk_level) rec.risk_level = normRiskMobile(rec.risk_level);
+      clearStudentTombstone(sno);
+      const old = stuMap.get(sno);
+      if (old) {
+        const clean = Object.assign({}, rec, { student_no: sno, name, updated_at: ts });
+        Object.assign(old, mergeNonEmpty(old, clean));
+        updated++;
+      } else {
+        const item = Object.assign({
+          student_no: sno, name, gender: '', grade: '', major: '', class_name: '', dorm: '',
+          phone: '', hometown: '', political_status: '', parent_name: '', parent_phone: '',
+          hobbies: '', specialties: '', risk_level: 'normal', special_tags: '', notes: ''
+        }, rec, { student_no: sno, name, risk_level: rec.risk_level || 'normal', updated_at: ts });
+        stuMap.set(sno, item);
+        newly.push(item);
+        inserted++;
+      }
+    }
+    if (newly.length) state.students = newly.concat(state.students);
+    saveState(true);
+    return `学生台账导入完成：新增 ${inserted} 人，更新 ${updated} 人${skipped ? '，跳过不完整行 ' + skipped + ' 条' : ''}`;
+  }
+
+  if (targetTable === 'employment') {
+    for (const row of rows) {
+      const { rec, extra } = extractRow(row);
+      const name = String(rec.name || '').trim();
+      const sno = String(rec.student_no || '').trim();
+      if (!name) { skipped++; continue; }
+      if (extra.length) rec.notes = (rec.notes ? rec.notes + ' | ' : '') + extra.join('；');
+      const cls = String(rec.class_name || '').trim();
+      const status = normEmpStatusMobile(rec.status || '');
+      const salary = normSalaryMobile(rec.salary || '');
+      let old = sno ? state.employment.find(e => e.student_no === sno) : null;
+      if (!old) old = state.employment.find(e => e.name === name && (e.class_name || '') === cls);
+      if (old) {
+        Object.assign(old, mergeNonEmpty(old, {
+          student_no: sno || old.student_no, name, class_name: cls, major: rec.major || '',
+          status: rec.status ? status : (old.status || '待就业'),
+          employer: rec.employer || '', industry: rec.industry || '', city: rec.city || '',
+          salary: rec.salary ? salary : (old.salary || 0), contact: rec.contact || '',
+          notes: rec.notes || '', updated_at: ts
+        }));
+        updated++;
+      } else {
+        state.employment.unshift({
+          sync_uid: uid(), student_no: sno, name, class_name: cls, major: rec.major || '',
+          status, employer: rec.employer || '', industry: rec.industry || '', city: rec.city || '',
+          salary, contact: rec.contact || '', notes: rec.notes || '', updated_at: ts
+        });
+        inserted++;
+      }
+    }
+    saveState(true);
+    return `毕业就业导入完成：新增 ${inserted} 条，更新 ${updated} 条${skipped ? '，跳过空行 ' + skipped + ' 条' : ''}`;
+  }
+
+  if (targetTable === 'talks') {
+    const touched = new Set();
+    for (const row of rows) {
+      const { rec, extra } = extractRow(row);
+      const sno = String(rec.student_no || '').trim();
+      const sname = String(rec.student_name || '').trim();
+      let stu = sno ? state.students.find(s => s.student_no === sno) : null;
+      if (!stu && sname) {
+        const hits = state.students.filter(s => s.name === sname);
+        if (hits.length === 1) stu = hits[0];
+      }
+      if (!stu) { skipped++; continue; }
+      const talkDate = normDateMobile(rec.talk_date || '') || todayStr();
+      const risk = rec.risk_level ? normRiskMobile(rec.risk_level) : 'normal';
+      const nextDate = normDateMobile(rec.next_talk_date || '') || calcNextTalkDate(talkDate, risk);
+      let content = String(rec.content || '').trim();
+      if (extra.length) content = (content ? content + '\n' : '') + extra.join('；');
+      state.talks.unshift({
+        sync_uid: uid(), student_no: stu.student_no, student_name: stu.name, class_name: stu.class_name || '',
+        talk_date: talkDate, method: AI_VALID_METHODS.has(rec.method) ? rec.method : '面谈',
+        topic: String(rec.topic || '表格导入谈话记录').trim(), content,
+        follow_up: String(rec.follow_up || '').trim(), risk_level: risk, next_talk_date: nextDate,
+        created_at: ts, updated_at: ts
+      });
+      touched.add(stu.student_no);
+      inserted++;
+    }
+    touched.forEach(s => syncStudentRiskFromTalks(s, ts));
+    saveState(true);
+    return `谈心谈话导入完成：新增 ${inserted} 条${skipped ? '，未匹配学生跳过 ' + skipped + ' 条' : ''}`;
+  }
+
+  // reminders
+  for (const row of rows) {
+    const { rec, extra } = extractRow(row);
+    const title = String(rec.title || '').trim();
+    if (!title) { skipped++; continue; }
+    let content = String(rec.content || '').trim();
+    if (extra.length) content = (content ? content + '\n' : '') + extra.join('；');
+    const remindAt = normDateMobile(rec.remind_at || '', true) || `${todayStr()} 09:00`;
+    const priRaw = String(rec.priority || '').toLowerCase();
+    const priority = /高|重要|紧急|high/.test(priRaw) ? 'high' : (/低|一般|low/.test(priRaw) ? 'low' : 'normal');
+    const repRaw = String(rec.repeat_type || '').toLowerCase();
+    const repeatType = /天|daily/.test(repRaw) ? 'daily' : (/周|weekly/.test(repRaw) ? 'weekly' : (/月|monthly/.test(repRaw) ? 'monthly' : 'once'));
+    state.reminders.unshift({
+      sync_uid: uid(), title, content, remind_at: remindAt, repeat_type: repeatType,
+      priority, is_done: 0, created_at: ts, updated_at: ts
+    });
+    inserted++;
+  }
+  saveState(true);
+  return `待办提醒导入完成：新增 ${inserted} 条${skipped ? '，跳过空行 ' + skipped + ' 条' : ''}`;
 }
 
 function extractJsonBlockMobile(text) {
@@ -2894,7 +3311,8 @@ function extractJsonBlockMobile(text) {
   return null;
 }
 
-function enrichMobileActions(rawActions, matchedStudents) {
+function enrichMobileActions(rawActions, matchedStudents, filesById) {
+  const fMap = filesById || {};
   const bySno = new Map(state.students.map(s => [s.student_no, s]));
   const byName = new Map();
   state.students.forEach(s => {
@@ -2909,6 +3327,14 @@ function enrichMobileActions(rawActions, matchedStudents) {
     const atype = String(raw.type || '').trim();
     if (!AI_ALLOWED_TYPES.has(atype)) continue;
     const data = Object.assign({}, raw.data || {});
+    if (atype === 'bulk_import') {
+      const fid = String(data.file_id || '').trim();
+      let frec = fMap[fid] || aiFileCache[fid];
+      if (!frec && Object.keys(fMap).length === 1) frec = fMap[Object.keys(fMap)[0]];
+      if (!frec || frec.file_kind !== 'table') continue;
+      out.push(buildMobileBulkImportCard(frec, data));
+      continue;
+    }
     const card = {
       action_id: 'ac_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
       type: atype,
@@ -2988,11 +3414,12 @@ function scrollAiBottom() {
 function aiSyncSendBtn() {
   const btn = document.getElementById('aiSendBtn');
   if (!btn) return;
-  btn.disabled = aiSending || (!aiDraftText.trim() && aiPendingImages.length === 0);
+  btn.disabled = aiSending || (!aiDraftText.trim() && aiPendingImages.length === 0 && aiPendingFiles.length === 0);
 }
 
 function renderAiCardHtml(msgId, card) {
   const titleMap = {
+    bulk_import: `批量一键导入 · ${(AI_TARGET_SCHEMAS[card.data && card.data.target_table] || AI_TARGET_SCHEMAS.students).label}`,
     create_talk: '新建谈心谈话记录',
     create_reminder: '新建待办提醒',
     upsert_student: card.data && card.data.is_update ? '更新学生档案' : '新增学生档案'
@@ -3003,6 +3430,48 @@ function renderAiCardHtml(msgId, card) {
     body = `<div style="font-size:12.5px;color:var(--ok)">✓ ${esc(card.result_summary || '已写入本地工作台')}</div>`;
   } else if (card.status === 'dismissed') {
     body = `<div style="font-size:12px;color:var(--text-3)">已忽略此建议</div>`;
+  } else if (card.type === 'bulk_import') {
+    const d = card.data || {};
+    const target = AI_TARGET_SCHEMAS[d.target_table] ? d.target_table : 'students';
+    const fields = AI_TARGET_SCHEMAS[target].fields;
+    const headers = d.headers || [];
+    const srows = d.sample_rows || [];
+    const cmap = d.column_mapping || {};
+    const targetOpts = Object.keys(AI_TARGET_SCHEMAS).map(k =>
+      `<option value="${k}" ${k===target?'selected':''}>${esc(AI_TARGET_SCHEMAS[k].label)}</option>`
+    ).join('');
+    body = `
+      <div style="font-size:12px;color:var(--text-2);margin-bottom:8px">
+        文件：<strong>${esc(d.filename || '')}</strong>（共 ${Number(d.row_count || 0)} 行）
+      </div>
+      <div class="ai-m-field">
+        <label>导入到目标模块</label>
+        <select class="select" onchange="aiBulkTargetChange('${jsStr(msgId)}','${jsStr(card.action_id)}',this.value)">${targetOpts}</select>
+      </div>
+      <div style="font-size:11.5px;color:var(--text-3);margin:6px 0 4px">原表列名 → 工作台字段：</div>
+      <div style="max-height:220px;overflow-y:auto">
+        ${headers.map((h, ci) => {
+          const sample = (srows.find(r => r && r[ci]) || [])[ci] || '（首行为空）';
+          const curVal = cmap[h] || '';
+          const fOpts = `<option value="">忽略此列</option>` + fields.map(([fk, fl]) =>
+            `<option value="${fk}" ${curVal===fk?'selected':''}>${esc(fl)}</option>`
+          ).join('');
+          return `
+            <div class="ai-m-maprow">
+              <div class="ai-m-mapsrc">
+                <div class="ai-m-mapname">${esc(h)}</div>
+                <div class="ai-m-mapsample">${esc(sample)}</div>
+              </div>
+              <select class="select" style="width:130px;flex-shrink:0;padding:5px 7px;font-size:12px" onchange="aiBulkMapChange('${jsStr(msgId)}','${jsStr(card.action_id)}','${jsStr(h)}',this.value)">${fOpts}</select>
+            </div>
+          `;
+        }).join('')}
+      </div>
+      <div class="btn-row" style="justify-content:flex-end;margin-top:8px">
+        <button class="btn btn-sm" onclick="aiDismissCard('${jsStr(msgId)}','${jsStr(card.action_id)}')">忽略</button>
+        <button class="btn btn-sm btn-primary" onclick="aiConfirmCard('${jsStr(msgId)}','${jsStr(card.action_id)}')">确认一键导入全部 ${Number(d.row_count || 0)} 条</button>
+      </div>
+    `;
   } else if (card.type === 'create_talk') {
     const d = card.data || {};
     const stuOpts = state.students.map(s =>
@@ -3118,18 +3587,18 @@ function renderAi() {
     ? `
       ${!hasKey ? `
         <div class="sync-banner" onclick="openAiConfigModal()">
-          <span>尚未配置大模型 API Key（支持 DeepSeek / 智谱 / 通义千问）</span>
-          <strong>去配置 →</strong>
+          <span>未配 Key 时也可直接传 Excel 离线智能映射导入</span>
+          <strong>去配 Key →</strong>
         </div>
       ` : ''}
       <div class="ai-m-empty">
         <div class="ai-m-mark">AI</div>
         <h2>今天想整理什么信息？</h2>
-        <p>口述谈心情况或传一张聊天截图、手写笔记，我帮你提炼成确认卡片一键入库</p>
+        <p>传任意学院 Excel 表格一键映射导入，或口述谈话、传截图生成确认入库卡片</p>
         <div class="ai-m-chips">
+          <button class="ai-m-chip" style="border-color:var(--primary);color:var(--primary);background:var(--primary-soft)" onclick="aiTriggerFilePick()">传 Excel / Word 一键导入</button>
           <button class="ai-m-chip" onclick="aiFillPrompt('今天和学生面谈了一次，他最近状态有点焦虑，帮我整理成谈心谈话记录。', false)">记一次谈心谈话</button>
           <button class="ai-m-chip" onclick="aiTriggerImagePick()">传照片 / 截图整理</button>
-          <button class="ai-m-chip" onclick="aiFillPrompt('提醒我明天上午9点核对奖助学金材料，设为重要待办。', false)">新建待办提醒</button>
           <button class="ai-m-chip" onclick="aiFillPrompt('帮我梳理一下目前需要重点复谈的学生和未完成待办。', true)">查重点复谈与待办</button>
         </div>
       </div>
@@ -3139,6 +3608,7 @@ function renderAi() {
           return `
             <div class="ai-m-msg user">
               <div class="ai-m-ububble">
+                ${(m.files && m.files.length) ? `<div class="ai-m-files">${m.files.map(f => `<span class="ai-m-fpill">${esc(f.filename)}${f.file_kind==='table'?` <span class="meta">${f.row_count}行</span>`:''}</span>`).join('')}</div>` : ''}
                 ${(m.images && m.images.length) ? `<div class="ai-m-imgs">${m.images.map(im => `<img class="ai-m-thumb" src="${im}" onclick="openAiImagePreview(this.src)" />`).join('')}</div>` : ''}
                 ${m.content ? `<div>${esc(m.content)}</div>` : ''}
               </div>
@@ -3180,6 +3650,17 @@ function renderAi() {
 
     <div class="ai-m-footer">
       <div class="ai-m-composer">
+        ${aiPendingFiles.length ? `
+          <div class="ai-m-files">
+            ${aiPendingFiles.map((f, idx) => `
+              <span class="ai-m-fpill">
+                <span>${esc(f.filename)}</span>
+                ${f.file_kind === 'table' ? `<span class="meta">${f.row_count}行</span>` : ''}
+                <button onclick="aiPendingFiles.splice(${idx},1);render()">×</button>
+              </span>
+            `).join('')}
+          </div>
+        ` : ''}
         ${aiPendingImages.length ? `
           <div class="ai-m-pimgs">
             ${aiPendingImages.map((im, idx) => `
@@ -3195,16 +3676,18 @@ function renderAi() {
           id="aiComposerInput"
           class="ai-m-input"
           rows="1"
-          placeholder="告诉 AI 今天的谈话、学生近况，或点下方传照片..."
+          placeholder="口述谈话，或点下方传 Excel / Word / 照片..."
           oninput="aiDraftText=this.value;this.style.height='auto';this.style.height=Math.min(this.scrollHeight,96)+'px';aiSyncSendBtn()"
         >${esc(aiDraftText)}</textarea>
         <div class="ai-m-cbar">
           <div class="ai-m-cleft">
+            <input id="aiFileInput" type="file" accept=".xlsx,.xlsm,.csv,.tsv,.docx,.txt,.md,.json,*/*" multiple style="display:none" onchange="aiOnFilesPicked(this)" />
             <input id="aiImgInput" type="file" accept="image/*" multiple style="display:none" onchange="aiOnImagesPicked(this)" />
+            <button class="ai-m-picbtn" ${aiPendingFiles.length >= 3 || aiSending ? 'disabled' : ''} onclick="aiTriggerFilePick()">+ 文件</button>
             <button class="ai-m-picbtn" ${aiPendingImages.length >= 3 || aiSending ? 'disabled' : ''} onclick="aiTriggerImagePick()">+ 照片</button>
-            <span style="font-size:11px;color:var(--text-3)">${aiCfg.privacy_mask ? '本地脱敏已开' : '未脱敏'}</span>
+            <span style="font-size:11px;color:var(--text-3)">${aiCfg.privacy_mask ? '脱敏已开' : '未脱敏'}</span>
           </div>
-          <button id="aiSendBtn" class="ai-m-send" ${aiSending || (!aiDraftText.trim() && !aiPendingImages.length) ? 'disabled' : ''} onclick="aiSendMessage()">↑</button>
+          <button id="aiSendBtn" class="ai-m-send" ${aiSending || (!aiDraftText.trim() && !aiPendingImages.length && !aiPendingFiles.length) ? 'disabled' : ''} onclick="aiSendMessage()">↑</button>
         </div>
       </div>
     </div>
@@ -3214,6 +3697,90 @@ function renderAi() {
 function aiStartNewChat() {
   aiCurrentSessionId = '';
   aiPendingImages = [];
+  aiPendingFiles = [];
+  render();
+}
+
+function aiTriggerFilePick() {
+  const el = document.getElementById('aiFileInput');
+  if (el) el.click();
+}
+
+function parseGenericFileJsFallback(file) {
+  return new Promise((resolve, reject) => {
+    const lower = String(file.name || '').toLowerCase();
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('读取文件失败'));
+    reader.onload = () => {
+      try {
+        const buf = new Uint8Array(reader.result);
+        let txt = '';
+        try { txt = new TextDecoder('utf-8', { fatal: true }).decode(buf); }
+        catch { txt = new TextDecoder('gbk').decode(buf); }
+        if (txt.charCodeAt(0) === 0xFEFF) txt = txt.slice(1);
+        if (lower.endsWith('.csv') || lower.endsWith('.tsv')) {
+          const rawRows = lower.endsWith('.tsv')
+            ? txt.split(/\r?\n/).filter(l => l.trim()).map(l => l.split('\t').map(c => c.trim()))
+            : parseCsvRowsJs(txt).filter(r => r.some(c => String(c || '').trim()));
+          if (rawRows.length < 2) throw new Error('表格中没有有效数据行');
+          let hIdx = 0, bestS = -1;
+          for (let i = 0; i < Math.min(8, rawRows.length); i++) {
+            const filled = rawRows[i].filter(c => String(c || '').trim()).length;
+            if (filled >= 2 && filled > bestS) { bestS = filled; hIdx = i; }
+          }
+          const headers = rawRows[hIdx].map((h, ci) => String(h || '').trim() || ('列' + (ci + 1)));
+          const rows = rawRows.slice(hIdx + 1).map(r => headers.map((_, ci) => String(r[ci] || '').trim()));
+          resolve({ file_kind: 'table', filename: file.name, headers, rows, row_count: rows.length, text_content: '' });
+          return;
+        }
+        if (lower.endsWith('.txt') || lower.endsWith('.md') || lower.endsWith('.json')) {
+          resolve({ file_kind: 'document', filename: file.name, headers: [], rows: [], row_count: 0, text_content: txt.slice(0, 20000) });
+          return;
+        }
+        reject(new Error('纯网页离线版支持 .csv/.txt；导入 .xlsx/.docx 请使用安卓 App'));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+function parseMobileGenericFile(file) {
+  if (window.AndroidBridge && typeof window.AndroidBridge.parseGenericFile === 'function') {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('读取文件失败'));
+      reader.onload = () => {
+        try {
+          const dataUrl = String(reader.result || '');
+          const b64 = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl;
+          const raw = window.AndroidBridge.parseGenericFile(file.name || 'file.xlsx', b64);
+          if (raw && raw.startsWith('ERR:')) reject(new Error(raw.slice(4)));
+          else resolve(JSON.parse(raw));
+        } catch (e) { reject(e); }
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+  return parseGenericFileJsFallback(file);
+}
+
+async function aiOnFilesPicked(inputEl) {
+  const files = Array.from((inputEl && inputEl.files) || []);
+  if (inputEl) inputEl.value = '';
+  for (const f of files) {
+    if (aiPendingFiles.length >= 3) { showToast('单次最多附带 3 个文件'); break; }
+    try {
+      const parsed = await parseMobileGenericFile(f);
+      parsed.file_id = 'mf_' + uid();
+      aiFileCache[parsed.file_id] = parsed;
+      aiPendingFiles.push(parsed);
+      showToast(`已载入「${parsed.filename}」${parsed.file_kind === 'table' ? '（' + parsed.row_count + ' 行）' : ''}`);
+    } catch (e) {
+      showToast((e && e.message) || `解析「${f.name}」失败`);
+    }
+  }
   render();
 }
 
@@ -3291,8 +3858,17 @@ async function aiSendMessage() {
   if (aiSending) return;
   const text = aiDraftText.trim();
   const imgs = aiPendingImages.slice(0, 3);
-  if (!text && !imgs.length) return;
-  if (!hasMobileAiKey()) {
+  const files = aiPendingFiles.slice(0, 3);
+  if (!text && !imgs.length && !files.length) return;
+
+  const tableFiles = files.filter(f => f.file_kind === 'table');
+  const docFiles = files.filter(f => f.file_kind === 'document');
+  const filesById = {};
+  files.forEach(f => { filesById[f.file_id] = f; });
+
+  // 无大模型 Key 但上传了表格时，零联网离线智能表头映射一键导入
+  const offlineTableMode = tableFiles.length > 0 && !hasMobileAiKey() && imgs.length === 0;
+  if (!offlineTableMode && !hasMobileAiKey()) {
     openAiConfigModal();
     showToast('请先填写大模型 API Key');
     return;
@@ -3302,7 +3878,7 @@ async function aiSendMessage() {
   if (!sess) {
     sess = {
       id: 's_' + uid(),
-      title: (text || '图片信息整理').replace(/\s+/g, ' ').slice(0, 18),
+      title: (text || (files[0] && files[0].filename) || '图片信息整理').replace(/\s+/g, ' ').slice(0, 18),
       updated_at: nowStr(),
       messages: []
     };
@@ -3310,10 +3886,37 @@ async function aiSendMessage() {
     aiCurrentSessionId = sess.id;
   }
   const histMsgs = sess.messages.slice(-6);
-  sess.messages.push({ id: 'm_' + uid(), role: 'user', content: text, images: imgs, actions: [] });
+  sess.messages.push({
+    id: 'm_' + uid(),
+    role: 'user',
+    content: text,
+    images: imgs,
+    files: files.map(f => ({ file_id: f.file_id, filename: f.filename, file_kind: f.file_kind, row_count: f.row_count })),
+    actions: []
+  });
   sess.updated_at = nowStr();
   aiDraftText = '';
   aiPendingImages = [];
+  aiPendingFiles = [];
+
+  if (offlineTableMode) {
+    const cards = tableFiles.map(tf => buildMobileBulkImportCard(tf));
+    const desc = cards.map(c => `「${c.data.filename}」（${c.data.row_count}行 → ${AI_TARGET_SCHEMAS[c.data.target_table].label}）`).join('、');
+    sess.messages.push({
+      id: 'm_' + uid(),
+      role: 'assistant',
+      content: `已在手机本地解析上传的表格：${desc}，并自动完成常用列名映射。请核对下方字段对应关系后点击「确认一键导入」。`,
+      images: [],
+      files: [],
+      actions: cards,
+      masked_notice: '本次表格解析与入库 100% 在本机完成，未联网上传任何数据'
+    });
+    saveAiSessions();
+    render();
+    scrollAiBottom();
+    return;
+  }
+
   aiSending = true;
   saveAiSessions();
   render();
@@ -3337,7 +3940,8 @@ async function aiSendMessage() {
       });
     }
 
-    const matchSource = [text, imgTranscribed].concat(histMsgs.slice(-3).map(h => h.content || '')).join('\n');
+    const docTexts = docFiles.map(d => String(d.text_content || '').slice(0, 6000));
+    const matchSource = [text, imgTranscribed].concat(docTexts, histMsgs.slice(-3).map(h => h.content || '')).join('\n');
     const matched = matchStudentsMobile(matchSource, state.students);
     const masker = createMobilePrivacyMasker(!!aiCfg.privacy_mask, matched);
     const localCtx = buildMobileLocalContext(matchSource, matched, masker);
@@ -3347,10 +3951,19 @@ async function aiSendMessage() {
       if (h.content) apiMsgs.push({ role: h.role, content: masker.maskText(h.content) });
     });
 
-    let userPrompt = masker.maskText(text || '请识别整理照片中的信息并生成工作台确认入库卡片。');
+    const defPrompt = tableFiles.length
+      ? '请分析我上传的表格表头与样例，输出 bulk_import 卡片完成字段映射。'
+      : (docFiles.length ? '请整理文档内容并提取成工作台确认入库卡片。' : '请识别整理照片中的信息并生成工作台确认入库卡片。');
+    let userPrompt = masker.maskText(text || defPrompt);
     if (imgTranscribed) {
       userPrompt += '\n\n【照片识别出的文字内容】\n' + masker.maskText(imgTranscribed);
     }
+    tableFiles.forEach(tf => {
+      userPrompt += '\n\n' + buildMobileMaskedTablePrompt(tf, !!aiCfg.privacy_mask);
+    });
+    docFiles.forEach(df => {
+      userPrompt += `\n\n【用户上传文档：${df.filename}】\n` + masker.maskText(String(df.text_content || '').slice(0, 6000));
+    });
 
     let rawReply = '';
     if (imgs.length > 0 && !twoStage) {
@@ -3370,15 +3983,27 @@ async function aiSendMessage() {
     const parsed = extractJsonBlockMobile(rawReply);
     const replyText = masker.unmaskText((parsed && parsed.reply) ? parsed.reply : rawReply);
     const unmaskedActs = masker.unmaskObj((parsed && Array.isArray(parsed.actions)) ? parsed.actions : []);
-    const enriched = enrichMobileActions(unmaskedActs, matched);
+    const enriched = enrichMobileActions(unmaskedActs, matched, filesById);
+
+    const covered = new Set(enriched.filter(c => c.type === 'bulk_import').map(c => c.data && c.data.file_id));
+    tableFiles.forEach(tf => {
+      if (!covered.has(tf.file_id)) enriched.push(buildMobileBulkImportCard(tf));
+    });
+
+    let notice = masker.summaryNotice();
+    if (tableFiles.length && aiCfg.privacy_mask) {
+      const tn = '表格仅发结构表头与脱敏样例（绝不上传全表名单）';
+      notice = notice ? `${notice} · ${tn}` : tn;
+    }
 
     sess.messages.push({
       id: 'm_' + uid(),
       role: 'assistant',
       content: replyText || '已整理完成，请核对下方卡片后点击确认入库。',
       images: [],
+      files: [],
       actions: enriched,
-      masked_notice: masker.summaryNotice()
+      masked_notice: notice
     });
     sess.updated_at = nowStr();
   } catch (e) {
@@ -3387,6 +4012,7 @@ async function aiSendMessage() {
       role: 'assistant',
       content: '处理未完成：' + (e && e.message ? e.message : '请求失败'),
       images: [],
+      files: [],
       actions: [],
       masked_notice: ''
     });
@@ -3426,6 +4052,25 @@ function aiPickCandidate(msgId, cardId, sno, name) {
   render();
 }
 
+function aiBulkTargetChange(msgId, cardId, newTarget) {
+  const card = findAiCard(msgId, cardId);
+  if (!card || !AI_TARGET_SCHEMAS[newTarget]) return;
+  const inf = inferMobileTableMapping(card.data.filename, card.data.headers, card.data.sample_rows, newTarget);
+  card.data.target_table = newTarget;
+  card.data.column_mapping = inf.column_mapping;
+  card.data.default_values = inf.default_values;
+  saveAiSessions();
+  render();
+}
+
+function aiBulkMapChange(msgId, cardId, header, fieldKey) {
+  const card = findAiCard(msgId, cardId);
+  if (!card) return;
+  if (!card.data.column_mapping) card.data.column_mapping = {};
+  card.data.column_mapping[header] = fieldKey;
+  saveAiSessions();
+}
+
 function aiDismissCard(msgId, cardId) {
   const card = findAiCard(msgId, cardId);
   if (!card) return;
@@ -3440,7 +4085,13 @@ function aiConfirmCard(msgId, cardId) {
   const d = card.data || {};
   const ts = nowStr();
 
-  if (card.type === 'create_talk') {
+  if (card.type === 'bulk_import') {
+    const frec = aiFileCache[d.file_id];
+    if (!frec) { showToast('该文件缓存已过期，请重新选择上传后再点导入'); return; }
+    const summary = executeMobileBulkImport(frec, d.target_table, d.column_mapping, d.default_values);
+    card.status = 'confirmed';
+    card.result_summary = summary;
+  } else if (card.type === 'create_talk') {
     const sno = String(d.student_no || '').trim();
     const stu = state.students.find(s => s.student_no === sno);
     if (!stu) { showToast('请先在卡片下拉框中选择具体在籍学生'); return; }

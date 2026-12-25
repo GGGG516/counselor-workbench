@@ -286,10 +286,32 @@ def _ensure_ai_tables(conn: sqlite3.Connection):
             role TEXT NOT NULL,
             content TEXT DEFAULT '',
             images_json TEXT DEFAULT '[]',
+            files_json TEXT DEFAULT '[]',
             actions_json TEXT DEFAULT '[]',
             masked_notice TEXT DEFAULT '',
             created_at TEXT DEFAULT (datetime('now', 'localtime')),
             FOREIGN KEY (session_id) REFERENCES ai_sessions(id) ON DELETE CASCADE
+        )
+        """
+    )
+    msg_cols = {r["name"] for r in conn.execute("PRAGMA table_info(ai_messages)").fetchall()}
+    if "files_json" not in msg_cols:
+        conn.execute("ALTER TABLE ai_messages ADD COLUMN files_json TEXT DEFAULT '[]'")
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS ai_uploaded_files (
+            file_id TEXT PRIMARY KEY,
+            filename TEXT NOT NULL,
+            file_kind TEXT NOT NULL,
+            file_size INTEGER DEFAULT 0,
+            sheet_name TEXT DEFAULT '',
+            sheet_names_json TEXT DEFAULT '[]',
+            header_row_idx INTEGER DEFAULT 0,
+            headers_json TEXT DEFAULT '[]',
+            rows_json TEXT DEFAULT '[]',
+            row_count INTEGER DEFAULT 0,
+            text_content TEXT DEFAULT '',
+            created_at TEXT DEFAULT (datetime('now', 'localtime'))
         )
         """
     )

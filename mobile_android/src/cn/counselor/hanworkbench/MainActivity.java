@@ -204,6 +204,9 @@ public class MainActivity extends Activity {
                     intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                     intent.addCategory(Intent.CATEGORY_OPENABLE);
                     intent.setType("*/*");
+                    if (allowMultiple) {
+                        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                    }
                 }
                 try {
                     startActivityForResult(intent, REQ_PICK_FILE);
@@ -628,9 +631,19 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public String parseGenericFile(String filename, String base64Data) {
+            try {
+                byte[] raw = Base64.getDecoder().decode(base64Data.replaceAll("\\s+", ""));
+                return ExcelHelper.parseGenericFileToJson(filename, raw);
+            } catch (Exception e) {
+                return "ERR:" + (e.getMessage() != null ? e.getMessage() : "文件解析失败");
+            }
+        }
+
+        @JavascriptInterface
         public String getAppVersionInfo() {
-            String vName = "1.3.0";
-            int vCode = 7;
+            String vName = "1.4.0";
+            int vCode = 8;
             try {
                 PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
                 if (pi.versionName != null) vName = pi.versionName;
@@ -647,8 +660,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void checkAppUpdateAsync() {
             new Thread(() -> {
-                String vName = "1.3.0";
-                int vCode = 7;
+                String vName = "1.4.0";
+                int vCode = 8;
                 try {
                     PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
                     if (pi.versionName != null) vName = pi.versionName;

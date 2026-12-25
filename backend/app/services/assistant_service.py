@@ -21,8 +21,15 @@ from app.services.ai_client import (
     get_vision_config,
     vision_chat_completion,
 )
+from app.services.file_parser import (
+    TARGET_SCHEMAS,
+    build_masked_table_prompt,
+    execute_bulk_import,
+    infer_table_mapping,
+    parse_uploaded_file,
+)
 
-ALLOWED_ACTION_TYPES = {"create_talk", "create_reminder", "upsert_student"}
+ALLOWED_ACTION_TYPES = {"create_talk", "create_reminder", "upsert_student", "bulk_import"}
 VALID_RISK_LEVELS = {"normal", "watch", "key", "high"}
 VALID_METHODS = {"面谈", "宿舍走访", "电话", "微信", "家长沟通"}
 WEEKDAY_CN = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
@@ -293,6 +300,26 @@ def _build_system_prompt(teacher_name: str, local_ctx: str) -> str:
     //     "notes": ""
     //   }}
     // }}
+    // 4) 批量一键导入用户上传的任意 Excel / CSV / Word 表格文件:
+    // {{
+    //   "type": "bulk_import",
+    //   "title": "批量一键导入表格",
+    //   "data": {{
+    //     "file_id": "表格元数据中的 file_id",
+    //     "target_table": "students | employment | talks | reminders",
+    //     "column_mapping": {{
+    //       "原表表头名1": "对应系统字段key（不需要的列填空字符串，想保留到备注的额外列填 __append_notes__）"
+    //     }},
+    //     "default_values": {{
+    //       "可选默认字段key": "如文件名含班级名而表内无班级列时可填 class_name"
+    //     }}
+    //   }}
+    // }}
+    // 各模块可用系统字段 key：
+    // - students: student_no, name, gender, grade, major, class_name, dorm, phone, hometown, political_status, parent_name, parent_phone, hobbies, specialties, risk_level, special_tags, notes, __append_notes__
+    // - employment: student_no, name, class_name, major, status, employer, industry, city, salary, contact, notes, __append_notes__
+    // - talks: student_no, student_name, talk_date, method, topic, content, follow_up, risk_level, next_talk_date, __append_notes__
+    // - reminders: title, remind_at, priority, repeat_type, content, __append_notes__
   ]
 }}
 
@@ -302,14 +329,140 @@ def _build_system_prompt(teacher_name: str, local_ctx: str) -> str:
 3. 语气专业、克制、简洁，直接帮老师省时间。"""
 
 
+def save_uploaded_file(filename: str, raw_bytes: bytes) -> Dict[str, Any]:
+    """本地解析上传文件并存入 ai_uploaded_files，返回精简预览元数据。"""
+    parsed = parse_uploaded_file(filename, raw_bytes)
+    with db_session() as conn:
+        _ensure_ai_tables(conn)
+        conn.execute(
+            """
+            INSERT INTO ai_uploaded_files (
+                file_id, filename, file_kind, file_size, sheet_name, sheet_names_json,
+                header_row_idx, headers_json, rows_json, row_count, text_content
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                parsed["file_id"],
+                parsed["filename"],
+                parsed["file_kind"],
+                parsed["file_size"],
+                parsed["sheet_name"],
+                json.dumps(parsed["sheet_names"], ensure_ascii=False),
+                parsed["header_row_idx"],
+                json.dumps(parsed["headers"], ensure_ascii=False),
+                json.dumps(parsed["rows"], ensure_ascii=False),
+                parsed["row_count"],
+                parsed["text_content"],
+            ),
+        )
+    inferred = (
+        infer_table_mapping(parsed["filename"], parsed["headers"], parsed["rows"])
+        if parsed["file_kind"] == "table"
+        else None
+    )
+    return {
+        "file_id": parsed["file_id"],
+        "filename": parsed["filename"],
+        "file_kind": parsed["file_kind"],
+        "file_size": parsed["file_size"],
+        "sheet_name": parsed["sheet_name"],
+        "sheet_names": parsed["sheet_names"],
+        "row_count": parsed["row_count"],
+        "headers": parsed["headers"],
+        "preview_rows": parsed["rows"][:3],
+        "text_preview": parsed["text_content"][:220],
+        "inferred": inferred,
+    }
+
+
+def _load_uploaded_files(conn, file_ids: List[str]) -> List[Dict[str, Any]]:
+    clean_ids = [str(fid).strip() for fid in (file_ids or []) if str(fid).strip()][:3]
+    if not clean_ids:
+        return []
+    placeholders = ",".join("?" for _ in clean_ids)
+    rows = conn.execute(
+        f"SELECT * FROM ai_uploaded_files WHERE file_id IN ({placeholders})",
+        clean_ids,
+    ).fetchall()
+    by_id: Dict[str, Dict[str, Any]] = {}
+    for r in rows:
+        by_id[r["file_id"]] = {
+            "file_id": r["file_id"],
+            "filename": r["filename"],
+            "file_kind": r["file_kind"],
+            "file_size": r["file_size"],
+            "sheet_name": r["sheet_name"],
+            "sheet_names": json.loads(r["sheet_names_json"] or "[]"),
+            "header_row_idx": r["header_row_idx"],
+            "headers": json.loads(r["headers_json"] or "[]"),
+            "rows": json.loads(r["rows_json"] or "[]"),
+            "row_count": r["row_count"],
+            "text_content": r["text_content"] or "",
+        }
+    return [by_id[fid] for fid in clean_ids if fid in by_id]
+
+
+def _build_bulk_import_card(
+    frec: Dict[str, Any],
+    ai_data: Optional[Dict[str, Any]] = None,
+    title: str = "",
+) -> Dict[str, Any]:
+    raw_ai = dict(ai_data or {})
+    pref_target = str(raw_ai.get("target_table") or "").strip()
+    local_inf = infer_table_mapping(
+        frec["filename"],
+        frec["headers"],
+        frec["rows"],
+        preferred_target=pref_target if pref_target in TARGET_SCHEMAS else None,
+    )
+    target = pref_target if pref_target in TARGET_SCHEMAS else local_inf["target_table"]
+    valid_keys = {f["key"] for f in TARGET_SCHEMAS[target]["fields"]}
+
+    ai_map = raw_ai.get("column_mapping") if isinstance(raw_ai.get("column_mapping"), dict) else {}
+    merged_map: Dict[str, str] = {}
+    for h in frec["headers"]:
+        if h in ai_map:
+            v = str(ai_map.get(h) or "").strip()
+            merged_map[h] = v if v in valid_keys else ""
+        else:
+            merged_map[h] = local_inf["column_mapping"].get(h, "")
+
+    defaults = dict(local_inf.get("default_values") or {})
+    if isinstance(raw_ai.get("default_values"), dict):
+        for k, v in raw_ai["default_values"].items():
+            if k in valid_keys and str(v or "").strip():
+                defaults[k] = str(v).strip()
+
+    return {
+        "action_id": uuid.uuid4().hex[:12],
+        "type": "bulk_import",
+        "title": title or f"批量一键导入 · {TARGET_SCHEMAS[target]['label']}",
+        "status": "pending",
+        "candidates": [],
+        "data": {
+            "file_id": frec["file_id"],
+            "filename": frec["filename"],
+            "sheet_name": frec.get("sheet_name") or "",
+            "row_count": frec["row_count"],
+            "headers": frec["headers"],
+            "sample_rows": frec["rows"][:3],
+            "target_table": target,
+            "column_mapping": merged_map,
+            "default_values": defaults,
+        },
+    }
+
+
 def _enrich_actions(
     actions: List[Dict[str, Any]],
     all_students: List[Dict[str, Any]],
     matched_students: List[Dict[str, Any]],
     risk_days: Dict[str, int],
+    files_by_id: Optional[Dict[str, Dict[str, Any]]] = None,
 ) -> List[Dict[str, Any]]:
     """补全动作卡片 ID、默认状态、匹配到的真实学生 ID 以及重名消歧候选列表。"""
     enriched = []
+    files_map = files_by_id or {}
     by_sno = {s["student_no"]: s for s in all_students if s.get("student_no")}
     by_name: Dict[str, List[Dict[str, Any]]] = {}
     for s in all_students:
@@ -322,6 +475,17 @@ def _enrich_actions(
         if atype not in ALLOWED_ACTION_TYPES:
             continue
         data = dict(raw.get("data") or {})
+
+        if atype == "bulk_import":
+            fid = str(data.get("file_id") or "").strip()
+            frec = files_map.get(fid)
+            if not frec and len(files_map) == 1:
+                frec = next(iter(files_map.values()))
+            if not frec or frec.get("file_kind") != "table":
+                continue
+            enriched.append(_build_bulk_import_card(frec, ai_data=data, title=str(raw.get("title") or "")))
+            continue
+
         card: Dict[str, Any] = {
             "action_id": uuid.uuid4().hex[:12],
             "type": atype,
@@ -425,21 +589,35 @@ def process_chat_turn(
     session_id: Optional[int],
     user_text: str,
     images: Optional[List[str]] = None,
+    file_ids: Optional[List[str]] = None,
 ) -> Dict[str, Any]:
-    """处理一轮对话（纯文本或图文），返回助手回复、脱敏说明与可确认入库的动作卡片。"""
+    """处理一轮对话（文本 / 图文 / Excel·CSV·Word 文件），返回助手回复、脱敏说明与可确认入库的动作卡片。"""
     clean_text = (user_text or "").strip()
     clean_images = [img for img in (images or []) if isinstance(img, str) and img.startswith("data:image/")][:3]
-    if not clean_text and not clean_images:
-        raise ValueError("请输入对话内容或上传照片")
 
     cfg = get_ai_config()
     vcfg = get_vision_config()
 
     with db_session() as conn:
         _ensure_ai_tables(conn)
+        attached_files = _load_uploaded_files(conn, file_ids or [])
+        if not clean_text and not clean_images and not attached_files:
+            raise ValueError("请输入对话内容，或上传照片 / 表格文件")
+
+        file_badges = [
+            {
+                "file_id": f["file_id"],
+                "filename": f["filename"],
+                "file_kind": f["file_kind"],
+                "row_count": f["row_count"],
+                "sheet_name": f.get("sheet_name") or "",
+            }
+            for f in attached_files
+        ]
+
         # 1. 创建或获取会话
         if not session_id:
-            title_seed = clean_text or "图片信息整理"
+            title_seed = clean_text or (attached_files[0]["filename"] if attached_files else "图片信息整理")
             short_title = title_seed.replace("\n", " ")[:22]
             cur = conn.execute("INSERT INTO ai_sessions (title) VALUES (?)", (short_title,))
             session_id = cur.lastrowid
@@ -449,27 +627,76 @@ def process_chat_turn(
                 cur = conn.execute("INSERT INTO ai_sessions (title) VALUES (?)", ((clean_text or "新对话")[:22],))
                 session_id = cur.lastrowid
 
-        # 2. 保存用户消息（图片仅存精简缩略列表或前3张，全存本地 SQLite）
+        # 2. 保存用户消息（图片与文件元数据全存本地 SQLite）
         conn.execute(
-            "INSERT INTO ai_messages (session_id, role, content, images_json) VALUES (?, 'user', ?, ?)",
-            (session_id, clean_text, json.dumps(clean_images, ensure_ascii=False)),
+            "INSERT INTO ai_messages (session_id, role, content, images_json, files_json) VALUES (?, 'user', ?, ?, ?)",
+            (
+                session_id,
+                clean_text,
+                json.dumps(clean_images, ensure_ascii=False),
+                json.dumps(file_badges, ensure_ascii=False),
+            ),
         )
         conn.execute(
             "UPDATE ai_sessions SET updated_at = datetime('now', 'localtime') WHERE id = ?",
             (session_id,),
         )
 
-        # 读取最近 6 条历史上下文（不含图片字节以控制 token）
+        # 读取最近 6 条历史上下文
         hist_rows = conn.execute(
             "SELECT role, content FROM ai_messages WHERE session_id = ? ORDER BY id DESC LIMIT 7",
             (session_id,),
         ).fetchall()
-        history_msgs = [dict(r) for r in reversed(hist_rows[:-1])]  # 排除刚插入的当前消息
+        history_msgs = [dict(r) for r in reversed(hist_rows[:-1])]
 
         all_students = _load_all_students(conn)
         risk_days = _get_risk_days(conn)
         teacher_row = conn.execute("SELECT value FROM settings WHERE key = 'teacher_name'").fetchone()
         teacher_name = teacher_row["value"] if teacher_row and teacher_row["value"] else "韩老师"
+
+    table_files = [f for f in attached_files if f["file_kind"] == "table"]
+    doc_files = [f for f in attached_files if f["file_kind"] == "document"]
+    files_by_id = {f["file_id"]: f for f in attached_files}
+
+    has_llm = bool(cfg["api_key"] or cfg["base_url"].startswith(("http://127.0.0.1", "http://localhost")))
+    # 无大模型 Key 时，若上传了表格文件，依然提供零联网纯本地智能表头映射一键导入！
+    if table_files and not has_llm and not clean_images:
+        offline_cards = [_build_bulk_import_card(tf) for tf in table_files]
+        desc_parts = [
+            f"「{c['data']['filename']}」（共 {c['data']['row_count']} 行 → {TARGET_SCHEMAS[c['data']['target_table']]['label']}）"
+            for c in offline_cards
+        ]
+        final_reply = (
+            f"已本地解析上传的表格：{'、'.join(desc_parts)}，并自动完成常用表头映射。"
+            "请核对或微调下方各列对应字段，点击「确认一键导入」即可批量入库。（如需结合对话指令智能整理，可在「系统设置」配置大模型 API Key。）"
+        )
+        notice = "本次表格解析与映射 100% 在本地完成，未发送任何数据到外部网络"
+        with db_session() as conn:
+            cur = conn.execute(
+                """
+                INSERT INTO ai_messages (session_id, role, content, actions_json, masked_notice)
+                VALUES (?, 'assistant', ?, ?, ?)
+                """,
+                (session_id, final_reply, json.dumps(offline_cards, ensure_ascii=False), notice),
+            )
+            msg_id = cur.lastrowid
+            conn.execute(
+                "UPDATE ai_sessions SET updated_at = datetime('now', 'localtime') WHERE id = ?",
+                (session_id,),
+            )
+        return {
+            "session_id": session_id,
+            "message": {
+                "id": msg_id,
+                "role": "assistant",
+                "content": final_reply,
+                "images": [],
+                "files": [],
+                "actions": offline_cards,
+                "masked_notice": notice,
+                "created_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            },
+        }
 
     # 3. 如有图片且配置了独立视觉模型，先由视觉模型精准转写图片内容，再交给本地脱敏 + 主模型整理
     extracted_image_text = ""
@@ -489,8 +716,9 @@ def process_chat_turn(
             max_tokens=2000,
         )
 
+    doc_texts_raw = [f["text_content"][:6000] for f in doc_files if f.get("text_content")]
     combined_for_match = "\n".join(
-        [clean_text, extracted_image_text] + [m["content"] for m in history_msgs[-3:]]
+        [clean_text, extracted_image_text] + doc_texts_raw + [m["content"] for m in history_msgs[-3:]]
     )
     matched_students = match_students_in_text(combined_for_match, all_students)
     masker = PrivacyMasker(enabled=bool(cfg["privacy_mask"]), matched_students=matched_students)
@@ -504,14 +732,22 @@ def process_chat_turn(
         if hm.get("content"):
             llm_messages.append({"role": hm["role"], "content": masker.mask_text(hm["content"])})
 
-    masked_user_prompt = masker.mask_text(clean_text or "请帮我识别整理这些照片中的关键信息并提取成工作台记录。")
+    default_prompt = (
+        "请分析我上传的表格表头与样例，匹配对应的工作台模块和字段映射，生成 bulk_import 一键导入卡片。"
+        if table_files
+        else ("请识别整理文档中的关键信息并提取成工作台记录卡片。" if doc_files else "请帮我识别整理这些照片中的关键信息并提取成工作台记录。")
+    )
+    masked_user_prompt = masker.mask_text(clean_text or default_prompt)
     if extracted_image_text:
         masked_user_prompt = (
             f"{masked_user_prompt}\n\n【照片识别出的文字内容】\n{masker.mask_text(extracted_image_text)}"
         )
+    for tf in table_files:
+        masked_user_prompt += "\n\n" + build_masked_table_prompt(tf, privacy_mask=bool(cfg["privacy_mask"]))
+    for df in doc_files:
+        masked_user_prompt += f"\n\n【用户上传的文档：{df['filename']}】\n{masker.mask_text(df['text_content'][:6000])}"
 
     if clean_images and not use_two_stage_vision:
-        # 单轨多模态直连（如通义千问 VL / 智谱 GLM-4V / Kimi 视觉）
         mm_parts: List[Dict[str, Any]] = [{"type": "text", "text": masked_user_prompt}]
         for img_url in clean_images:
             mm_parts.append({"type": "image_url", "image_url": {"url": img_url}})
@@ -539,8 +775,24 @@ def process_chat_turn(
 
     final_reply = masker.unmask_text(parsed_reply)
     unmasked_actions = masker.unmask_obj(raw_actions)
-    enriched_actions = _enrich_actions(unmasked_actions, all_students, matched_students, risk_days)
+    enriched_actions = _enrich_actions(
+        unmasked_actions, all_students, matched_students, risk_days, files_by_id=files_by_id
+    )
+
+    # 若上传了表格但模型未生成对应的 bulk_import 卡片，自动补全本地映射卡片方便一键导入
+    covered_fids = {
+        c["data"].get("file_id")
+        for c in enriched_actions
+        if c.get("type") == "bulk_import"
+    }
+    for tf in table_files:
+        if tf["file_id"] not in covered_fids:
+            enriched_actions.append(_build_bulk_import_card(tf))
+
     notice = masker.summary_notice()
+    if table_files and cfg["privacy_mask"]:
+        table_note = "表格仅发送表头与脱敏样例（绝不上传全表名单）"
+        notice = f"{notice} · {table_note}" if notice else table_note
 
     with db_session() as conn:
         cur = conn.execute(
@@ -563,6 +815,7 @@ def process_chat_turn(
             "role": "assistant",
             "content": final_reply,
             "images": [],
+            "files": [],
             "actions": enriched_actions,
             "masked_notice": notice,
             "created_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
@@ -740,6 +993,17 @@ def confirm_and_execute_action(
                     "id": cur.lastrowid,
                     "summary": f"已新增学生「{name}（{sno}）」",
                 }
+
+        elif action_type == "bulk_import":
+            fid = str(data.get("file_id") or "").strip()
+            files_found = _load_uploaded_files(conn, [fid]) if fid else []
+            if not files_found:
+                raise ValueError("未找到对应的已上传表格文件，请重新上传后再导入")
+            frec = files_found[0]
+            target_table = str(data.get("target_table") or "").strip()
+            col_map = data.get("column_mapping") if isinstance(data.get("column_mapping"), dict) else {}
+            defaults = data.get("default_values") if isinstance(data.get("default_values"), dict) else {}
+            result_info = execute_bulk_import(conn, frec, target_table, col_map, defaults)
 
         # 更新消息里对应卡片状态为 confirmed
         if message_id and action_id:

@@ -206,6 +206,17 @@ export const updatesApi = {
 
 export const assistantApi = {
   status: () => api.get('/assistant/status').then((r) => r.data),
+  schemas: () => api.get('/assistant/schemas').then((r) => r.data.schemas),
+  uploadFile: (file) => {
+    const form = new FormData()
+    form.append('file', file)
+    return api.post('/assistant/files/upload', form, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 60000
+    }).then((r) => r.data)
+  },
+  rematchFile: (fileId, target_table) =>
+    api.post(`/assistant/files/${encodeURIComponent(fileId)}/rematch`, { target_table }).then((r) => r.data),
   sessions: () => api.get('/assistant/sessions').then((r) => r.data),
   messages: (sessionId) => api.get(`/assistant/sessions/${sessionId}/messages`).then((r) => r.data),
   deleteSession: (sessionId) => api.delete(`/assistant/sessions/${sessionId}`).then((r) => r.data),

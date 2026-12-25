@@ -8,7 +8,23 @@
     class="ai-sheet-drawer"
     @update:model-value="$emit('update:modelValue', $event)"
   >
-    <div class="ai-shell">
+    <div
+      class="ai-shell"
+      :class="{ dragging: isDragging }"
+      @dragenter.prevent="onDragEnter"
+      @dragover.prevent="isDragging = true"
+      @dragleave.prevent="onDragLeave"
+      @drop.prevent="onDropFiles"
+    >
+      <!-- 拖拽上传提示遮罩 -->
+      <div v-if="isDragging" class="drop-overlay">
+        <div class="drop-box">
+          <el-icon :size="26"><UploadFilled /></el-icon>
+          <div class="drop-title">松开鼠标即可上传文件或照片</div>
+          <div class="drop-sub">支持任意 Excel (.xlsx/.csv)、Word (.docx)、文本及截图</div>
+        </div>
+      </div>
+
       <!-- 顶部极简导航栏 -->
       <header class="ai-header">
         <div class="ai-header-left">
@@ -60,7 +76,7 @@
         <div class="ai-header-center">
           <span class="ai-title">AI 助手</span>
           <span class="ai-model-tag tabular-nums">
-            {{ statusInfo.has_ai_key ? statusInfo.model : '未配置 API Key' }}
+            {{ statusInfo.has_ai_key ? statusInfo.model : '本地表格导入可用 · 未配 Key' }}
           </span>
         </div>
 
@@ -80,8 +96,8 @@
           <!-- 未配置 Key 的温和提示条 -->
           <div v-if="statusLoaded && !statusInfo.has_ai_key" class="ai-setup-banner">
             <div class="ai-setup-text">
-              <div class="ai-setup-title">尚未配置大模型 API Key</div>
-              <div class="ai-setup-desc">支持 DeepSeek、通义千问、Kimi、智谱 GLM 或本地 Ollama，配好后即可对话与传图整理。</div>
+              <div class="ai-setup-title">尚未配置大模型 API Key（已可直接拖入 Excel 离线智能映射导入）</div>
+              <div class="ai-setup-desc">配置 DeepSeek / 通义千问 / 智谱 GLM 后，可开启自然语言整理谈话与看图识别。</div>
             </div>
             <el-button type="primary" size="small" @click="goSettings">前往配置</el-button>
           </div>
@@ -97,18 +113,18 @@
             </div>
             <h2 class="ai-empty-title">今天想整理什么信息？</h2>
             <p class="ai-empty-sub">
-              直接口述谈心情况，或贴入聊天截图、手写记录照片，我来提炼成可核对入库的工作台卡片
+              直接拖入任意学院 Excel 表格一键映射导入，或口述谈话、粘贴截图生成确认入库卡片
             </p>
 
             <div class="ai-quick-chips">
+              <button class="quick-chip primary-chip" @click="triggerFilePick">
+                传 Excel / Word 一键导入
+              </button>
               <button class="quick-chip" @click="usePrompt('今天和学生面谈了一次，他最近情绪有点低落，作业和睡眠不太稳定，帮我整理成谈心谈话记录。', false)">
                 记一次谈心谈话
               </button>
               <button class="quick-chip" @click="triggerImagePick">
                 传照片 / 截图整理
-              </button>
-              <button class="quick-chip" @click="usePrompt('提醒我明天上午9点前核对本班奖助学金评定材料，设为重要待办。', false)">
-                新建一条待办提醒
               </button>
               <button class="quick-chip" @click="usePrompt('帮我梳理一下当前需要重点复谈的学生和未完成的待办事项。', true)">
                 查重点复谈与待办
@@ -127,6 +143,13 @@
               <!-- 用户消息 -->
               <template v-if="msg.role === 'user'">
                 <div class="user-bubble">
+                  <div v-if="msg.files && msg.files.length" class="msg-files">
+                    <div v-for="(f, fi) in msg.files" :key="fi" class="msg-file-pill">
+                      <el-icon :size="14"><Document /></el-icon>
+                      <span class="msg-file-name">{{ f.filename }}</span>
+                      <span v-if="f.file_kind === 'table'" class="msg-file-meta tabular-nums">{{ f.row_count }}行</span>
+                    </div>
+                  </div>
                   <div v-if="msg.images && msg.images.length" class="msg-images">
                     <img
                       v-for="(img, i) in msg.images"
@@ -176,6 +199,113 @@
                         <!-- 已忽略 -->
                         <div v-else-if="card.status === 'dismissed'" class="ac-muted-line">
                           已忽略此条建议，未修改本地数据
+                        </div>
+
+                        <!-- 可编辑表单：批量一键导入任意 Excel/CSV/Word 表格 -->
+                        <div v-else-if="card.type === 'bulk_import'" class="ac-form">
+                          <div class="bulk-top-bar">
+                            <div class="bulk-file-info">
+                              <el-icon :size="15"><Document /></el-icon>
+                              <strong>{{ card.data.filename }}</strong>
+                              <span class="bulk-meta tabular-nums">
+                                {{ card.data.sheet_name ? card.data.sheet_name + ' · ' : '' }}共 {{ card.data.row_count }} 行
+                              </span>
+                            </div>
+                            <div class="bulk-target-pick">
+                              <span>导入到</span>
+                              <el-select
+                                v-model="card.data.target_table"
+                                size="small"
+                                style="width: 148px"
+                                @change="onBulkTargetChange(card, $event)"
+                              >
+                                <el-option
+                                  v-for="(sc, key) in schemas"
+                                  :key="key"
+                                  :value="key"
+                                  :label="sc.label"
+                                />
+                              </el-select>
+                            </div>
+                          </div>
+
+                          <!-- 若自动提取出默认补充字段（如文件名中的班级） -->
+                          <div v-if="card.data.default_values && Object.keys(card.data.default_values).length" class="bulk-defaults">
+                            <span class="bulk-def-label">自动补充默认值：</span>
+                            <div v-for="(dv, dk) in card.data.default_values" :key="dk" class="bulk-def-item">
+                              <span>{{ fieldLabelOf(card.data.target_table, dk) }}</span>
+                              <el-input v-model="card.data.default_values[dk]" size="small" style="width: 140px" />
+                            </div>
+                          </div>
+
+                          <!-- 逐列智能映射核对区 -->
+                          <div class="map-header-row">
+                            <span>原表格列名（附首行样例）</span>
+                            <span>映射至工作台字段（已选 {{ countMappedCols(card) }}/{{ (card.data.headers || []).length }} 列）</span>
+                          </div>
+                          <div class="map-grid">
+                            <div
+                              v-for="(colName, cIdx) in (card.data.headers || [])"
+                              :key="colName"
+                              class="map-row"
+                              :class="{ mapped: Boolean(card.data.column_mapping?.[colName]) }"
+                            >
+                              <div class="map-src">
+                                <div class="map-col-name" :title="colName">{{ colName }}</div>
+                                <div class="map-col-sample" :title="sampleCellOf(card, cIdx)">
+                                  {{ sampleCellOf(card, cIdx) || '（首行为空）' }}
+                                </div>
+                              </div>
+                              <span class="map-arrow">→</span>
+                              <el-select
+                                v-model="card.data.column_mapping[colName]"
+                                size="small"
+                                style="width: 156px; flex-shrink: 0"
+                                placeholder="忽略此列"
+                              >
+                                <el-option value="" label="忽略此列" />
+                                <el-option
+                                  v-for="f in (schemas[card.data.target_table]?.fields || [])"
+                                  :key="f.key"
+                                  :value="f.key"
+                                  :label="f.label"
+                                />
+                              </el-select>
+                            </div>
+                          </div>
+
+                          <!-- 映射结果前 3 行即时预览 -->
+                          <div v-if="mappedPreviewCols(card).length && (card.data.sample_rows || []).length" class="preview-wrap">
+                            <div class="preview-title">导入效果预览（前 {{ card.data.sample_rows.length }} 行）</div>
+                            <div class="preview-scroll">
+                              <table class="preview-table">
+                                <thead>
+                                  <tr>
+                                    <th v-for="col in mappedPreviewCols(card)" :key="col.src">{{ col.label }}</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  <tr v-for="(srow, rIdx) in card.data.sample_rows" :key="rIdx">
+                                    <td v-for="col in mappedPreviewCols(card)" :key="col.src">
+                                      {{ srow[col.idx] || '-' }}
+                                    </td>
+                                  </tr>
+                                </tbody>
+                              </table>
+                            </div>
+                          </div>
+
+                          <div class="ac-foot">
+                            <el-button size="small" @click="dismissCard(msg.id, card)">忽略</el-button>
+                            <el-button
+                              type="primary"
+                              size="small"
+                              :loading="confirmingId === card.action_id"
+                              @click="confirmCard(msg.id, card)"
+                            >
+                              确认一键导入全部 {{ card.data.row_count }} 条
+                            </el-button>
+                          </div>
                         </div>
 
                         <!-- 可编辑表单：新建谈心谈话 -->
@@ -368,7 +498,7 @@
               <div class="assistant-block">
                 <div class="assistant-avatar" aria-hidden="true">AI</div>
                 <div class="assistant-main">
-                  <div class="thinking-line">正在整理信息并核对本地台账...</div>
+                  <div class="thinking-line">正在分析文件结构与本地台账...</div>
                 </div>
               </div>
             </div>
@@ -380,6 +510,16 @@
       <footer class="ai-footer">
         <div class="ai-column">
           <div class="composer-box">
+            <!-- 待发送文件标签条 -->
+            <div v-if="pendingFiles.length" class="composer-files">
+              <div v-for="(f, idx) in pendingFiles" :key="f.file_id" class="comp-file-chip">
+                <el-icon :size="14"><Document /></el-icon>
+                <span class="comp-file-name">{{ f.filename }}</span>
+                <span v-if="f.file_kind === 'table'" class="comp-file-meta tabular-nums">{{ f.row_count }}行</span>
+                <button class="comp-file-rm" title="移除文件" @click="pendingFiles.splice(idx, 1)">×</button>
+              </div>
+            </div>
+
             <!-- 已附照片缩略图预览条 -->
             <div v-if="pendingImages.length" class="composer-images">
               <div v-for="(img, idx) in pendingImages" :key="idx" class="comp-thumb-wrap">
@@ -396,13 +536,21 @@
               v-model="draftText"
               class="composer-input"
               rows="2"
-              placeholder="告诉 AI 今天和哪位学生聊了什么，或 Ctrl+V 直接粘贴截图 / 照片..."
+              placeholder="告诉 AI 今天的谈话、直接拖入任意 Excel/Word 文件，或 Ctrl+V 粘贴截图..."
               @keydown="onInputKeydown"
               @paste="onPaste"
             ></textarea>
 
             <div class="composer-bar">
               <div class="composer-left">
+                <input
+                  ref="fileInputRef"
+                  type="file"
+                  accept=".xlsx,.xlsm,.csv,.tsv,.docx,.txt,.md,.json"
+                  multiple
+                  style="display: none"
+                  @change="onDocFilesPicked"
+                />
                 <input
                   ref="imageInputRef"
                   type="file"
@@ -411,11 +559,23 @@
                   style="display: none"
                   @change="onImagePicked"
                 />
-                <button class="comp-tool-btn" :disabled="pendingImages.length >= 3 || sending" @click="triggerImagePick">
+                <button
+                  class="comp-tool-btn"
+                  :disabled="uploadingFile || pendingFiles.length >= 3 || sending"
+                  @click="triggerFilePick"
+                >
+                  <el-icon :size="15"><Paperclip /></el-icon>
+                  <span>{{ uploadingFile ? '解析中...' : '文件 / 表格' }}</span>
+                </button>
+                <button
+                  class="comp-tool-btn"
+                  :disabled="pendingImages.length >= 3 || sending"
+                  @click="triggerImagePick"
+                >
                   <el-icon :size="15"><Picture /></el-icon>
                   <span>照片 / 截图</span>
                 </button>
-                <span class="privacy-pill" :title="statusInfo.privacy_mask ? '发往云端前自动本地脱敏姓名、学号与电话' : '当前未启用本地脱敏'">
+                <span class="privacy-pill" :title="statusInfo.privacy_mask ? '发往云端前自动本地脱敏姓名、学号与电话，表格仅发结构样例' : '当前未启用本地脱敏'">
                   <el-icon :size="12"><Lock /></el-icon>
                   <span>{{ statusInfo.privacy_mask ? '本地脱敏已开' : '未脱敏' }}</span>
                 </span>
@@ -423,7 +583,7 @@
 
               <button
                 class="send-btn"
-                :disabled="sending || (!draftText.trim() && !pendingImages.length)"
+                :disabled="sending || uploadingFile || (!draftText.trim() && !pendingImages.length && !pendingFiles.length)"
                 title="发送 (Enter)"
                 @click="sendMessage"
               >
@@ -432,7 +592,7 @@
             </div>
           </div>
           <div class="composer-footnote">
-            Enter 发送 · Shift+Enter 换行 · 所有写入均需你点「确认」后才落库
+            支持拖拽 Excel (.xlsx/.csv) / Word (.docx) / 照片 · 表格仅本地入库，确认后才写入
           </div>
         </div>
       </footer>
@@ -460,6 +620,7 @@ const router = useRouter()
 const scrollAreaRef = ref(null)
 const textareaRef = ref(null)
 const imageInputRef = ref(null)
+const fileInputRef = ref(null)
 
 const statusLoaded = ref(false)
 const statusInfo = ref({
@@ -467,6 +628,12 @@ const statusInfo = ref({
   model: 'deepseek-chat',
   can_vision: false,
   privacy_mask: true
+})
+const schemas = ref({
+  students: { label: '学生信息台账', fields: [] },
+  employment: { label: '毕业班就业统计', fields: [] },
+  talks: { label: '谈心谈话记录', fields: [] },
+  reminders: { label: '待办与日程提醒', fields: [] }
 })
 
 const historyVisible = ref(false)
@@ -477,6 +644,11 @@ const allStudents = ref([])
 
 const draftText = ref('')
 const pendingImages = ref([])
+const pendingFiles = ref([])
+const uploadingFile = ref(false)
+const isDragging = ref(false)
+let dragDepth = 0
+
 const sending = ref(false)
 const confirmingId = ref('')
 const previewImageUrl = ref('')
@@ -489,7 +661,7 @@ watch(
   () => props.modelValue,
   async (open) => {
     if (open) {
-      await Promise.all([loadStatus(), loadStudentsBrief(), loadSessions()])
+      await Promise.all([loadStatus(), loadSchemas(), loadStudentsBrief(), loadSessions()])
       nextTick(() => textareaRef.value?.focus())
     }
   }
@@ -499,6 +671,13 @@ async function loadStatus() {
   try {
     statusInfo.value = await assistantApi.status()
     statusLoaded.value = true
+  } catch (e) {}
+}
+
+async function loadSchemas() {
+  try {
+    const res = await assistantApi.schemas()
+    if (res) schemas.value = res
   } catch (e) {}
 }
 
@@ -543,6 +722,7 @@ function startNewChat() {
   currentSessionId.value = null
   messages.value = []
   pendingImages.value = []
+  pendingFiles.value = []
   nextTick(() => textareaRef.value?.focus())
 }
 
@@ -562,6 +742,10 @@ function usePrompt(text, sendNow) {
 
 function triggerImagePick() {
   imageInputRef.value?.click()
+}
+
+function triggerFilePick() {
+  fileInputRef.value?.click()
 }
 
 function compressImageFile(file) {
@@ -609,10 +793,58 @@ async function addImageFiles(files) {
   }
 }
 
+async function addDocFiles(files) {
+  if (!files.length) return
+  uploadingFile.value = true
+  try {
+    for (const f of files) {
+      if (pendingFiles.value.length >= 3) {
+        ElMessage.warning('单次最多附带 3 个文件')
+        break
+      }
+      try {
+        const meta = await assistantApi.uploadFile(f)
+        pendingFiles.value.push(meta)
+      } catch (e) {
+        ElMessage.error(e?.response?.data?.detail || `解析「${f.name}」失败`)
+      }
+    }
+  } finally {
+    uploadingFile.value = false
+  }
+}
+
 async function onImagePicked(e) {
   const files = Array.from(e.target.files || [])
   e.target.value = ''
   await addImageFiles(files)
+}
+
+async function onDocFilesPicked(e) {
+  const files = Array.from(e.target.files || [])
+  e.target.value = ''
+  await addDocFiles(files)
+}
+
+function onDragEnter() {
+  dragDepth += 1
+  isDragging.value = true
+}
+
+function onDragLeave() {
+  dragDepth = Math.max(0, dragDepth - 1)
+  if (dragDepth === 0) isDragging.value = false
+}
+
+async function onDropFiles(e) {
+  dragDepth = 0
+  isDragging.value = false
+  const all = Array.from(e.dataTransfer?.files || [])
+  if (!all.length) return
+  const imgs = all.filter((f) => f.type?.startsWith('image/'))
+  const docs = all.filter((f) => !f.type?.startsWith('image/'))
+  if (imgs.length) await addImageFiles(imgs)
+  if (docs.length) await addDocFiles(docs)
 }
 
 async function onPaste(e) {
@@ -643,18 +875,26 @@ function scrollToBottom() {
 }
 
 async function sendMessage() {
-  if (sending.value) return
+  if (sending.value || uploadingFile.value) return
   const text = draftText.value.trim()
   const imgs = [...pendingImages.value]
-  if (!text && !imgs.length) return
+  const files = [...pendingFiles.value]
+  if (!text && !imgs.length && !files.length) return
 
   draftText.value = ''
   pendingImages.value = []
+  pendingFiles.value = []
   messages.value.push({
     id: `local-${Date.now()}`,
     role: 'user',
     content: text,
     images: imgs,
+    files: files.map((f) => ({
+      file_id: f.file_id,
+      filename: f.filename,
+      file_kind: f.file_kind,
+      row_count: f.row_count
+    })),
     actions: []
   })
   sending.value = true
@@ -664,7 +904,8 @@ async function sendMessage() {
     const res = await assistantApi.chat({
       session_id: currentSessionId.value,
       message: text,
-      images: imgs
+      images: imgs,
+      file_ids: files.map((f) => f.file_id)
     })
     currentSessionId.value = res.session_id
     messages.value.push(res.message)
@@ -685,10 +926,71 @@ async function sendMessage() {
 }
 
 function actionTypeLabel(type, data) {
+  if (type === 'bulk_import') {
+    const tLabel = schemas.value[data?.target_table]?.label || '批量数据'
+    return `批量一键导入 · ${tLabel}`
+  }
   if (type === 'create_talk') return '新建谈心谈话记录'
   if (type === 'create_reminder') return '新建待办提醒'
   if (type === 'upsert_student') return data?.is_update ? '更新学生档案' : '新增学生档案'
   return '工作台记录'
+}
+
+function fieldLabelOf(targetTable, fieldKey) {
+  const list = schemas.value[targetTable]?.fields || []
+  const hit = list.find((f) => f.key === fieldKey)
+  return hit ? hit.label.replace('（必填）', '') : fieldKey
+}
+
+function sampleCellOf(card, colIdx) {
+  const rows = card.data?.sample_rows || []
+  for (const r of rows) {
+    const v = r?.[colIdx]
+    if (v && String(v).trim()) return String(v).trim()
+  }
+  return ''
+}
+
+function countMappedCols(card) {
+  const map = card.data?.column_mapping || {}
+  return Object.values(map).filter((v) => v && String(v).trim() !== '').length
+}
+
+function mappedPreviewCols(card) {
+  const headers = card.data?.headers || []
+  const map = card.data?.column_mapping || {}
+  const target = card.data?.target_table || 'students'
+  const out = []
+  headers.forEach((h, idx) => {
+    const fk = map[h]
+    if (fk) {
+      out.push({
+        src: h,
+        idx,
+        label: fk === '__append_notes__' ? `${h}(备注)` : fieldLabelOf(target, fk)
+      })
+    }
+  })
+  return out
+}
+
+async function onBulkTargetChange(card, newTarget) {
+  if (!card.data?.file_id) return
+  try {
+    const res = await assistantApi.rematchFile(card.data.file_id, newTarget)
+    if (res?.column_mapping) {
+      card.data.column_mapping = res.column_mapping
+    }
+    card.data.default_values = res?.default_values || {}
+  } catch (e) {
+    // 兜底清空不兼容的旧映射
+    const validKeys = new Set((schemas.value[newTarget]?.fields || []).map((f) => f.key))
+    for (const h of Object.keys(card.data.column_mapping || {})) {
+      if (!validKeys.has(card.data.column_mapping[h])) {
+        card.data.column_mapping[h] = ''
+      }
+    }
+  }
 }
 
 function pickCandidate(card, stu) {
@@ -720,7 +1022,7 @@ async function confirmCard(messageId, card) {
     card.result_summary = res.summary || '已写入工作台'
     ElMessage.success(card.result_summary)
     emit('mutated')
-    if (card.type === 'upsert_student') {
+    if (card.type === 'upsert_student' || (card.type === 'bulk_import' && card.data?.target_table === 'students')) {
       loadStudentsBrief()
     }
   } catch (e) {
@@ -747,11 +1049,46 @@ async function dismissCard(messageId, card) {
 }
 
 .ai-shell {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
   background: var(--wb-bg-card);
   color: var(--wb-text-primary);
+}
+
+.drop-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  background: rgba(255, 255, 255, 0.92);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.drop-box {
+  width: 100%;
+  max-width: 460px;
+  padding: 40px 24px;
+  border-radius: 16px;
+  border: 2px dashed var(--wb-primary);
+  background: var(--wb-primary-soft);
+  color: var(--wb-primary);
+  text-align: center;
+}
+
+.drop-title {
+  margin-top: 10px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.drop-sub {
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: var(--wb-text-secondary);
 }
 
 .ai-header {
@@ -820,7 +1157,7 @@ async function dismissCard(messageId, card) {
 }
 
 .ai-column {
-  max-width: 720px;
+  max-width: 740px;
   margin: 0 auto;
   width: 100%;
 }
@@ -850,7 +1187,7 @@ async function dismissCard(messageId, card) {
 }
 
 .ai-empty {
-  padding: 64px 12px 32px;
+  padding: 60px 12px 32px;
   text-align: center;
   display: flex;
   flex-direction: column;
@@ -878,7 +1215,7 @@ async function dismissCard(messageId, card) {
 
 .ai-empty-sub {
   margin: 8px 0 28px;
-  max-width: 440px;
+  max-width: 460px;
   font-size: 13px;
   color: var(--wb-text-muted);
   line-height: 1.6;
@@ -889,7 +1226,7 @@ async function dismissCard(messageId, card) {
   flex-wrap: wrap;
   justify-content: center;
   gap: 8px;
-  max-width: 520px;
+  max-width: 560px;
 }
 
 .quick-chip {
@@ -904,6 +1241,13 @@ async function dismissCard(messageId, card) {
   transition: border-color var(--wb-dur-fast) var(--wb-ease),
               color var(--wb-dur-fast) var(--wb-ease),
               background-color var(--wb-dur-fast) var(--wb-ease);
+}
+
+.quick-chip.primary-chip {
+  border-color: var(--wb-primary);
+  color: var(--wb-primary);
+  background: var(--wb-primary-soft);
+  font-weight: 500;
 }
 
 .quick-chip:hover {
@@ -930,6 +1274,38 @@ async function dismissCard(messageId, card) {
   background: var(--wb-primary-soft);
   color: var(--wb-text-primary);
   border: 1px solid var(--wb-border);
+}
+
+.msg-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.msg-file-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 7px;
+  background: var(--wb-bg-card);
+  border: 1px solid var(--wb-border-strong);
+  font-size: 12px;
+  color: var(--wb-text-primary);
+}
+
+.msg-file-name {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.msg-file-meta {
+  font-size: 11px;
+  color: var(--wb-primary);
+  font-weight: 500;
 }
 
 .msg-images {
@@ -1073,6 +1449,165 @@ async function dismissCard(messageId, card) {
   gap: 10px;
 }
 
+/* 批量导入卡片专属样式 */
+.bulk-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--wb-bg-card);
+  border: 1px solid var(--wb-border);
+}
+
+.bulk-file-info {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--wb-text-primary);
+  min-width: 0;
+}
+
+.bulk-meta {
+  font-size: 11.5px;
+  color: var(--wb-text-muted);
+}
+
+.bulk-target-pick {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--wb-text-secondary);
+}
+
+.bulk-defaults {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--wb-primary-soft);
+  font-size: 12px;
+  color: var(--wb-primary);
+}
+
+.bulk-def-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.map-header-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: var(--wb-text-muted);
+  padding: 0 2px;
+}
+
+.map-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 260px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.map-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--wb-bg-card);
+  border: 1px solid var(--wb-border);
+}
+
+.map-row.mapped {
+  border-color: rgba(30, 78, 121, 0.24);
+}
+
+.map-src {
+  flex: 1;
+  min-width: 0;
+}
+
+.map-col-name {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--wb-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.map-col-sample {
+  font-size: 11px;
+  color: var(--wb-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.map-arrow {
+  font-size: 12px;
+  color: var(--wb-text-muted);
+  flex-shrink: 0;
+}
+
+.preview-wrap {
+  border: 1px solid var(--wb-border);
+  border-radius: 8px;
+  background: var(--wb-bg-card);
+  overflow: hidden;
+}
+
+.preview-title {
+  font-size: 11.5px;
+  color: var(--wb-text-muted);
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--wb-border);
+  background: var(--wb-bg-soft);
+}
+
+.preview-scroll {
+  overflow-x: auto;
+}
+
+.preview-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.preview-table th,
+.preview-table td {
+  padding: 6px 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--wb-border);
+  white-space: nowrap;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.preview-table th {
+  font-weight: 500;
+  color: var(--wb-text-secondary);
+  background: var(--wb-bg-card);
+}
+
+.preview-table tr:last-child td {
+  border-bottom: none;
+}
+
 .cand-bar {
   display: flex;
   flex-wrap: wrap;
@@ -1152,6 +1687,53 @@ async function dismissCard(messageId, card) {
   background: var(--wb-bg-card);
 }
 
+.composer-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.comp-file-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 8px 0 9px;
+  border-radius: 8px;
+  background: var(--wb-bg-card);
+  border: 1px solid var(--wb-border-strong);
+  font-size: 12px;
+  color: var(--wb-text-primary);
+}
+
+.comp-file-name {
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.comp-file-meta {
+  font-size: 11px;
+  color: var(--wb-primary);
+  font-weight: 500;
+}
+
+.comp-file-rm {
+  border: none;
+  background: transparent;
+  color: var(--wb-text-muted);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 2px;
+}
+
+.comp-file-rm:hover {
+  color: var(--wb-semantic-danger);
+}
+
 .composer-images {
   display: flex;
   align-items: center;
@@ -1217,6 +1799,7 @@ async function dismissCard(messageId, card) {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
 }
 
 .comp-tool-btn {
@@ -1262,6 +1845,7 @@ async function dismissCard(messageId, card) {
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  flex-shrink: 0;
   transition: opacity var(--wb-dur-fast) var(--wb-ease),
               transform var(--wb-dur-fast) var(--wb-ease);
 }

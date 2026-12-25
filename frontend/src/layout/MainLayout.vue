@@ -200,7 +200,7 @@
           title="打开 AI 信息处理助手 (Ctrl + K)"
         >
           <span class="sb-ai-mark">AI</span>
-          <span>AI 助手 · 对话或传图快速记谈话</span>
+          <span>AI 助手 · 传表格 / 照片 / 记谈话</span>
           <kbd class="sb-kbd">Ctrl K</kbd>
         </button>
       </footer>
