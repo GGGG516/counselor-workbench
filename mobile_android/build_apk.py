@@ -209,8 +209,8 @@ def main():
         "--java", gen_dir,
         "--min-sdk-version", "26",
         "--target-sdk-version", "35",
-        "--version-code", "6",
-        "--version-name", "1.2.0",
+        "--version-code", "7",
+        "--version-name", "1.3.0",
         res_zip,
     ], cwd=stage)
 

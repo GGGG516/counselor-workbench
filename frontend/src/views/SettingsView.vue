@@ -246,15 +246,15 @@
     <!-- 2. 国内大模型 API 配置 -->
     <section class="card-block wb-card">
       <div class="block-title">
-        <span>国内大模型 AI 配置（用于每日热点梳理、素能大赛出题与自媒体文案辅助）</span>
+        <span>国内大模型 AI 配置（用于 AI 随身助手、每日热点、素能出题与自媒体文案）</span>
       </div>
       <div class="privacy-note">
         <el-icon><Lock /></el-icon>
-        <span>隐私承诺：学生个人信息与谈心谈话记录绝对不会发送给任何大模型接口；仅公开新闻、出题与公开自媒体主题会调用 AI。</span>
+        <span>隐私保护：默认开启「本地自动脱敏」，使用 AI 助手整理谈话时会自动将学生姓名、学号、手机号替换为占位符后再发给模型，拿到结果后在本地还原，且绝不发送全库名单。</span>
       </div>
 
-      <el-form :model="aiForm" label-width="140px" style="margin-top: 16px; max-width: 680px">
-        <el-form-item label="服务商快捷预设">
+      <el-form :model="aiForm" label-width="148px" style="margin-top: 16px; max-width: 720px">
+        <el-form-item label="主对话服务商">
           <el-radio-group v-model="aiForm.ai_provider" @change="applyPreset">
             <el-radio-button value="deepseek">DeepSeek（推荐）</el-radio-button>
             <el-radio-button value="qwen">通义千问</el-radio-button>
@@ -276,9 +276,50 @@
             :placeholder="keyMasked ? `已配置：${keyMasked}（留空则保持不变）` : '请输入 API Key，例如 sk-...'"
           />
         </el-form-item>
+        <el-form-item label="AI 助手本地脱敏">
+          <el-switch v-model="aiForm.ai_privacy_mask" />
+          <span class="unit">开启后发往云端前自动替换学生姓名/学号/手机号，落库前本地还原</span>
+        </el-form-item>
+
+        <el-divider content-position="left">照片识别模型（可选 · DeepSeek 纯文字版传照片时配置）</el-divider>
+
+        <el-form-item label="视觉看图模型">
+          <el-select v-model="aiForm.ai_vision_provider" style="width: 100%" @change="applyVisionPreset">
+            <el-option
+              v-for="(vp, k) in visionPresets"
+              :key="k"
+              :value="k"
+              :label="vp.name"
+            />
+          </el-select>
+        </el-form-item>
+        <template v-if="aiForm.ai_vision_provider !== 'same'">
+          <el-form-item label="视觉 Base URL">
+            <el-input v-model="aiForm.ai_vision_base_url" placeholder="https://open.bigmodel.cn/api/paas/v4" />
+          </el-form-item>
+          <el-form-item label="视觉模型名称">
+            <el-input v-model="aiForm.ai_vision_model" placeholder="glm-4v-flash" />
+          </el-form-item>
+          <el-form-item label="视觉 API Key">
+            <el-input
+              v-model="aiForm.ai_vision_api_key"
+              type="password"
+              show-password
+              :placeholder="visionKeyMasked ? `已配置：${visionKeyMasked}（留空保持不变）` : '与主模型同服务商时可留空复用主 Key'"
+            />
+          </el-form-item>
+        </template>
+
         <el-form-item>
           <el-button type="primary" @click="saveAiConfig">保存 AI 配置</el-button>
-          <el-button :loading="testingAi" @click="testAi">测试连接</el-button>
+          <el-button :loading="testingAi" @click="testAi('main')">测试主模型</el-button>
+          <el-button
+            v-if="aiForm.ai_vision_provider !== 'same'"
+            :loading="testingVision"
+            @click="testAi('vision')"
+          >
+            测试看图模型
+          </el-button>
         </el-form-item>
       </el-form>
     </section>
@@ -358,8 +399,11 @@ const disablePwdDialog = ref(false)
 const disablePwdInput = ref('')
 
 const presets = ref({})
+const visionPresets = ref({})
 const keyMasked = ref('')
+const visionKeyMasked = ref('')
 const testingAi = ref(false)
+const testingVision = ref(false)
 const backingUp = ref(false)
 const backups = ref([])
 const backupDir = ref('')
@@ -377,7 +421,12 @@ const aiForm = ref({
   ai_provider: 'deepseek',
   ai_base_url: 'https://api.deepseek.com/v1',
   ai_model: 'deepseek-chat',
-  ai_api_key: ''
+  ai_api_key: '',
+  ai_privacy_mask: true,
+  ai_vision_provider: 'same',
+  ai_vision_base_url: '',
+  ai_vision_model: '',
+  ai_vision_api_key: ''
 })
 
 async function loadSettings() {
@@ -385,6 +434,7 @@ async function loadSettings() {
     const res = await settingsApi.getWithPresets()
     const d = res.data || {}
     presets.value = res.presets || {}
+    visionPresets.value = res.vision_presets || {}
     form.value = {
       teacher_name: d.teacher_name || '韩老师',
       risk_days_high: Number(d.risk_days_high || 7),
@@ -396,9 +446,15 @@ async function loadSettings() {
       ai_provider: d.ai_provider || 'deepseek',
       ai_base_url: d.ai_base_url || 'https://api.deepseek.com/v1',
       ai_model: d.ai_model || 'deepseek-chat',
-      ai_api_key: ''
+      ai_api_key: '',
+      ai_privacy_mask: d.ai_privacy_mask !== '0',
+      ai_vision_provider: d.ai_vision_provider || 'same',
+      ai_vision_base_url: d.ai_vision_base_url || '',
+      ai_vision_model: d.ai_vision_model || '',
+      ai_vision_api_key: ''
     }
     keyMasked.value = d.ai_api_key_masked || ''
+    visionKeyMasked.value = d.ai_vision_api_key_masked || ''
   } catch (e) {
     ElMessage.error('读取设置失败')
   }
@@ -409,6 +465,14 @@ function applyPreset(provider) {
   if (p) {
     aiForm.value.ai_base_url = p.base_url
     aiForm.value.ai_model = p.model
+  }
+}
+
+function applyVisionPreset(provider) {
+  const p = visionPresets.value[provider]
+  if (p) {
+    aiForm.value.ai_vision_base_url = p.base_url || ''
+    aiForm.value.ai_vision_model = p.model || ''
   }
 }
 
@@ -435,7 +499,12 @@ async function saveAiConfig() {
       ai_provider: aiForm.value.ai_provider,
       ai_base_url: aiForm.value.ai_base_url.trim(),
       ai_model: aiForm.value.ai_model.trim(),
-      ai_api_key: aiForm.value.ai_api_key.trim() ? aiForm.value.ai_api_key.trim() : '__KEEP__'
+      ai_api_key: aiForm.value.ai_api_key.trim() ? aiForm.value.ai_api_key.trim() : '__KEEP__',
+      ai_privacy_mask: aiForm.value.ai_privacy_mask ? '1' : '0',
+      ai_vision_provider: aiForm.value.ai_vision_provider,
+      ai_vision_base_url: aiForm.value.ai_vision_base_url.trim(),
+      ai_vision_model: aiForm.value.ai_vision_model.trim(),
+      ai_vision_api_key: aiForm.value.ai_vision_api_key.trim() ? aiForm.value.ai_vision_api_key.trim() : '__KEEP__'
     })
     ElMessage.success('AI 配置已保存')
     await loadSettings()
@@ -444,22 +513,31 @@ async function saveAiConfig() {
   }
 }
 
-async function testAi() {
-  testingAi.value = true
+async function testAi(target = 'main') {
+  const isVision = target === 'vision'
+  if (isVision) testingVision.value = true
+  else testingAi.value = true
   try {
-    const payload = {
-      base_url: aiForm.value.ai_base_url.trim(),
-      model: aiForm.value.ai_model.trim()
-    }
-    if (aiForm.value.ai_api_key.trim()) {
-      payload.api_key = aiForm.value.ai_api_key.trim()
-    }
+    const payload = isVision
+      ? {
+          target: 'vision',
+          base_url: aiForm.value.ai_vision_base_url.trim(),
+          model: aiForm.value.ai_vision_model.trim(),
+          ...(aiForm.value.ai_vision_api_key.trim() ? { api_key: aiForm.value.ai_vision_api_key.trim() } : {})
+        }
+      : {
+          target: 'main',
+          base_url: aiForm.value.ai_base_url.trim(),
+          model: aiForm.value.ai_model.trim(),
+          ...(aiForm.value.ai_api_key.trim() ? { api_key: aiForm.value.ai_api_key.trim() } : {})
+        }
     const res = await settingsApi.testAi(payload)
-    ElMessage.success(`连接成功！模型回复：${res.reply}`)
+    ElMessage.success(`${isVision ? '视觉模型' : '主模型'}连接成功：${res.reply}`)
   } catch (e) {
     ElMessage.error(e?.response?.data?.detail || '测试失败，请检查 Key 与网络')
   } finally {
-    testingAi.value = false
+    if (isVision) testingVision.value = false
+    else testingAi.value = false
   }
 }
 

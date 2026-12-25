@@ -36,6 +36,9 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.Proxy;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 
@@ -43,6 +46,7 @@ public class MainActivity extends Activity {
     private static final int REQ_PICK_FILE = 1001;
     private static final int REQ_INSTALL_PERM = 1002;
     private static final String STATE_FILE_NAME = "workbench_state.json";
+    private static final String AI_CONFIG_FILE_NAME = "ai_config.json";
     private static final String UPDATE_APK_CACHE_NAME = "han_workbench_update.apk";
     private static final int MAX_SYNC_FILE_BYTES = 20 * 1024 * 1024;
 
@@ -173,9 +177,34 @@ public class MainActivity extends Activity {
                     filePathCallback = null;
                 }
                 filePathCallback = callback;
-                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-                intent.addCategory(Intent.CATEGORY_OPENABLE);
-                intent.setType("*/*");
+                boolean pickImages = false;
+                boolean allowMultiple = false;
+                if (fileChooserParams != null) {
+                    allowMultiple = fileChooserParams.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE;
+                    String[] accepts = fileChooserParams.getAcceptTypes();
+                    if (accepts != null) {
+                        for (String a : accepts) {
+                            if (a != null && a.toLowerCase().startsWith("image/")) {
+                                pickImages = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+                Intent intent;
+                if (pickImages) {
+                    intent = new Intent(Intent.ACTION_GET_CONTENT);
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    intent.setType("image/*");
+                    if (allowMultiple) {
+                        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                    }
+                    intent = Intent.createChooser(intent, "选择照片或聊天截图");
+                } else {
+                    intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    intent.setType("*/*");
+                }
                 try {
                     startActivityForResult(intent, REQ_PICK_FILE);
                     return true;
@@ -294,9 +323,18 @@ public class MainActivity extends Activity {
             if (filePathCallback == null) return;
             Uri[] result = null;
             if (resultCode == Activity.RESULT_OK && data != null) {
-                Uri uri = data.getData();
-                if (uri != null) {
-                    result = new Uri[]{uri};
+                ClipData clip = data.getClipData();
+                if (clip != null && clip.getItemCount() > 0) {
+                    int cnt = Math.min(clip.getItemCount(), 3);
+                    result = new Uri[cnt];
+                    for (int i = 0; i < cnt; i++) {
+                        result[i] = clip.getItemAt(i).getUri();
+                    }
+                } else {
+                    Uri uri = data.getData();
+                    if (uri != null) {
+                        result = new Uri[]{uri};
+                    }
                 }
             }
             filePathCallback.onReceiveValue(result);
@@ -397,7 +435,104 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String loadState() {
-            File target = new File(getFilesDir(), STATE_FILE_NAME);
+            return readInternalTextFile(STATE_FILE_NAME);
+        }
+
+        @JavascriptInterface
+        public void saveAiConfig(String json) {
+            writeInternalTextFile(AI_CONFIG_FILE_NAME, json);
+        }
+
+        @JavascriptInterface
+        public String loadAiConfig() {
+            return readInternalTextFile(AI_CONFIG_FILE_NAME);
+        }
+
+        @JavascriptInterface
+        public void callAiApiAsync(String reqId, String urlStr, String apiKey, String bodyJson) {
+            new Thread(() -> {
+                String resJson;
+                HttpURLConnection conn = null;
+                try {
+                    if (urlStr == null || (!urlStr.startsWith("https://") && !urlStr.startsWith("http://"))) {
+                        throw new IllegalArgumentException("无效的大模型接口地址");
+                    }
+                    URL url = new URL(urlStr);
+                    String host = url.getHost() != null ? url.getHost().toLowerCase() : "";
+                    if ("127.0.0.1".equals(host) || "localhost".equals(host)) {
+                        conn = (HttpURLConnection) url.openConnection(Proxy.NO_PROXY);
+                    } else {
+                        conn = (HttpURLConnection) url.openConnection();
+                    }
+                    conn.setRequestMethod("POST");
+                    conn.setConnectTimeout(20000);
+                    conn.setReadTimeout(90000);
+                    conn.setDoOutput(true);
+                    conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+                    conn.setRequestProperty("Accept", "application/json");
+                    if (apiKey != null && !apiKey.trim().isEmpty()) {
+                        conn.setRequestProperty("Authorization", "Bearer " + apiKey.trim());
+                    }
+                    byte[] payload = (bodyJson != null ? bodyJson : "{}").getBytes(StandardCharsets.UTF_8);
+                    try (OutputStream os = conn.getOutputStream()) {
+                        os.write(payload);
+                        os.flush();
+                    }
+
+                    int code = conn.getResponseCode();
+                    InputStream is = code < 400 ? conn.getInputStream() : conn.getErrorStream();
+                    String respBody = "";
+                    if (is != null) {
+                        try (InputStream stream = is; ByteArrayOutputStream bos = new ByteArrayOutputStream()) {
+                            byte[] buf = new byte[8192];
+                            int n;
+                            while ((n = stream.read(buf)) != -1) {
+                                bos.write(buf, 0, n);
+                            }
+                            respBody = new String(bos.toByteArray(), StandardCharsets.UTF_8);
+                        }
+                    }
+                    if (code < 400) {
+                        resJson = "{\"ok\":true,\"status\":" + code + ",\"body\":" + AppUpdater.jsonQuote(respBody) + "}";
+                    } else {
+                        String snippet = respBody.length() > 260 ? respBody.substring(0, 260) : respBody;
+                        resJson = "{\"ok\":false,\"status\":" + code + ",\"error\":" + AppUpdater.jsonQuote("大模型接口返回错误 (" + code + ")：" + snippet) + "}";
+                    }
+                } catch (Exception e) {
+                    String msg = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+                    resJson = "{\"ok\":false,\"status\":0,\"error\":" + AppUpdater.jsonQuote("网络请求失败：" + msg) + "}";
+                } finally {
+                    if (conn != null) conn.disconnect();
+                }
+                emitJsCallback("onNativeAiResponse", "{\"reqId\":" + AppUpdater.jsonQuote(reqId) + ",\"result\":" + resJson + "}");
+            }).start();
+        }
+
+        private void writeInternalTextFile(String fileName, String content) {
+            if (content == null) return;
+            try {
+                byte[] bytes = content.getBytes(StandardCharsets.UTF_8);
+                File tmp = new File(getFilesDir(), fileName + ".tmp");
+                File target = new File(getFilesDir(), fileName);
+                try (FileOutputStream fos = new FileOutputStream(tmp)) {
+                    fos.write(bytes);
+                    fos.flush();
+                    fos.getFD().sync();
+                }
+                if (!tmp.renameTo(target)) {
+                    try (FileOutputStream fos = new FileOutputStream(target)) {
+                        fos.write(bytes);
+                        fos.flush();
+                        fos.getFD().sync();
+                    }
+                    //noinspection ResultOfMethodCallIgnored
+                    tmp.delete();
+                }
+            } catch (Exception ignored) {}
+        }
+
+        private String readInternalTextFile(String fileName) {
+            File target = new File(getFilesDir(), fileName);
             if (!target.exists()) return "";
             try (FileInputStream fis = new FileInputStream(target);
                  ByteArrayOutputStream bos = new ByteArrayOutputStream()) {
@@ -494,8 +629,8 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String getAppVersionInfo() {
-            String vName = "1.2.0";
-            int vCode = 6;
+            String vName = "1.3.0";
+            int vCode = 7;
             try {
                 PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
                 if (pi.versionName != null) vName = pi.versionName;
@@ -512,8 +647,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void checkAppUpdateAsync() {
             new Thread(() -> {
-                String vName = "1.2.0";
-                int vCode = 6;
+                String vName = "1.3.0";
+                int vCode = 7;
                 try {
                     PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
                     if (pi.versionName != null) vName = pi.versionName;

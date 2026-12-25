@@ -8,6 +8,7 @@ from app.config import STATIC_DIR
 from app.database import init_db
 from app.routers import (
     archive as archive_router,
+    assistant as assistant_router,
     auth as auth_router,
     backup as backup_router,
     daily_news as daily_news_router,
@@ -88,6 +89,7 @@ app.include_router(quiz_router.router)
 app.include_router(media_router.router)
 app.include_router(backup_router.router)
 app.include_router(updates_router.router)
+app.include_router(assistant_router.router)
 
 
 @app.get("/api/health")

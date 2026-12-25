@@ -12,6 +12,11 @@ DEFAULT_SETTINGS = {
     "ai_base_url": "https://api.deepseek.com/v1",
     "ai_api_key": "",
     "ai_model": "deepseek-chat",
+    "ai_vision_provider": "same",
+    "ai_vision_base_url": "",
+    "ai_vision_api_key": "",
+    "ai_vision_model": "",
+    "ai_privacy_mask": "1",
     "risk_days_high": "7",
     "risk_days_key": "14",
     "risk_days_watch": "30",
@@ -259,6 +264,35 @@ def init_db():
 
         # 增量平滑迁移：为支持跨端智能合并补充 sync_uid 与 updated_at
         _ensure_sync_columns(conn)
+        _ensure_ai_tables(conn)
+
+
+def _ensure_ai_tables(conn: sqlite3.Connection):
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS ai_sessions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            title TEXT NOT NULL DEFAULT '新对话',
+            created_at TEXT DEFAULT (datetime('now', 'localtime')),
+            updated_at TEXT DEFAULT (datetime('now', 'localtime'))
+        )
+        """
+    )
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS ai_messages (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            session_id INTEGER NOT NULL,
+            role TEXT NOT NULL,
+            content TEXT DEFAULT '',
+            images_json TEXT DEFAULT '[]',
+            actions_json TEXT DEFAULT '[]',
+            masked_notice TEXT DEFAULT '',
+            created_at TEXT DEFAULT (datetime('now', 'localtime')),
+            FOREIGN KEY (session_id) REFERENCES ai_sessions(id) ON DELETE CASCADE
+        )
+        """
+    )
 
 
 def _ensure_sync_columns(conn: sqlite3.Connection):

@@ -256,6 +256,134 @@ html, body {
   background: var(--bg-card); color: var(--text-2); font-size: 13px; font-weight: 500;
 }
 .subtab.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+/* 底部 5 栏居中主位 AI 图标 */
+.tab-ai-pill {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 34px; height: 22px; border-radius: 99px;
+  background: var(--primary); color: #fff;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.02em;
+}
+.tab.active .tab-ai-pill { box-shadow: 0 2px 6px rgba(30, 78, 121, 0.25); }
+
+/* 手机端仿 DeepSeek 极简 AI 助手界面 */
+.main.ai-mode {
+  padding: 0; overflow: hidden;
+  display: flex; flex-direction: column;
+  background: var(--bg-card);
+}
+.ai-m-head {
+  height: 44px; padding: 0 12px; flex-shrink: 0;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  background: var(--bg-card);
+}
+.ai-m-hbtn {
+  height: 28px; padding: 0 9px; border-radius: 7px;
+  border: 1px solid var(--border); background: var(--bg-soft);
+  color: var(--text-2); font-size: 12px; font-weight: 500;
+}
+.ai-m-model {
+  font-size: 12px; color: var(--text-3); max-width: 44%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.ai-m-scroll {
+  flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  padding: 16px 14px 18px;
+}
+.ai-m-empty {
+  padding: 36px 8px 16px; text-align: center;
+  display: flex; flex-direction: column; align-items: center;
+}
+.ai-m-mark {
+  width: 44px; height: 44px; border-radius: 13px;
+  background: var(--primary); color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px; font-weight: 700; margin-bottom: 14px;
+}
+.ai-m-empty h2 { margin: 0; font-size: 18px; font-weight: 600; color: var(--text-1); }
+.ai-m-empty p { margin: 6px 0 20px; font-size: 12.5px; color: var(--text-3); max-width: 290px; }
+.ai-m-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.ai-m-chip {
+  height: 32px; padding: 0 12px; border-radius: 99px;
+  border: 1px solid var(--border-strong); background: var(--bg-card);
+  color: var(--text-2); font-size: 12.5px;
+}
+.ai-m-msg { margin-bottom: 16px; }
+.ai-m-msg.user { display: flex; justify-content: flex-end; }
+.ai-m-ububble {
+  max-width: 84%; padding: 9px 13px;
+  border-radius: 14px 14px 4px 14px;
+  background: var(--primary-soft); color: var(--text-1);
+  border: 1px solid var(--border); font-size: 14px; white-space: pre-wrap; word-break: break-word;
+}
+.ai-m-imgs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.ai-m-thumb { width: 72px; height: 72px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); }
+.ai-m-ablock { display: flex; align-items: flex-start; gap: 9px; }
+.ai-m-aicon {
+  width: 24px; height: 24px; border-radius: 7px; flex-shrink: 0; margin-top: 2px;
+  background: var(--primary); color: #fff; font-size: 10px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+}
+.ai-m-amain { flex: 1; min-width: 0; }
+.ai-m-atext { font-size: 14px; line-height: 1.68; white-space: pre-wrap; word-break: break-word; color: var(--text-1); }
+.ai-m-masknote { margin-top: 6px; font-size: 11px; color: var(--text-3); }
+.ai-m-card {
+  margin-top: 10px; padding: 12px; border-radius: 11px;
+  border: 1px solid var(--border-strong); background: var(--bg-soft);
+}
+.ai-m-card.confirmed { border-color: rgba(21, 128, 61, 0.3); background: var(--ok-bg); }
+.ai-m-card.dismissed { opacity: 0.62; }
+.ai-m-chead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.ai-m-ctitle { font-size: 13px; font-weight: 600; color: var(--text-1); }
+.ai-m-cstate { font-size: 11px; color: var(--text-3); }
+.ai-m-cstate.confirmed { color: var(--ok); font-weight: 600; }
+.ai-m-cands { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.ai-m-cand {
+  height: 26px; padding: 0 9px; border-radius: 99px; font-size: 11.5px;
+  border: 1px solid var(--border-strong); background: var(--bg-card); color: var(--text-1);
+}
+.ai-m-cand.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+.ai-m-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ai-m-field { margin-bottom: 8px; }
+.ai-m-field label { display: block; font-size: 11.5px; color: var(--text-2); margin-bottom: 3px; }
+.ai-m-field .input, .ai-m-field .select, .ai-m-field .textarea { padding: 7px 9px; font-size: 13px; }
+.ai-m-field .textarea { min-height: 58px; }
+.ai-m-footer {
+  flex-shrink: 0; padding: 8px 12px 10px;
+  border-top: 1px solid var(--border); background: var(--bg-card);
+}
+.ai-m-composer {
+  border: 1px solid var(--border-strong); border-radius: 18px;
+  background: var(--bg-soft); padding: 8px 10px 6px;
+}
+.ai-m-composer:focus-within { border-color: var(--primary); background: var(--bg-card); }
+.ai-m-pimgs { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.ai-m-pwrap { position: relative; width: 46px; height: 46px; }
+.ai-m-pwrap img { width: 46px; height: 46px; object-fit: cover; border-radius: 7px; border: 1px solid var(--border); }
+.ai-m-prm {
+  position: absolute; top: -5px; right: -5px; width: 17px; height: 17px;
+  border-radius: 50%; border: none; background: var(--text-1); color: #fff;
+  font-size: 11px; line-height: 1; padding: 0;
+}
+.ai-m-input {
+  width: 100%; border: none; outline: none; resize: none; background: transparent;
+  font-family: inherit; font-size: 14px; line-height: 1.5; color: var(--text-1);
+  max-height: 96px;
+}
+.ai-m-cbar { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; }
+.ai-m-cleft { display: flex; align-items: center; gap: 8px; }
+.ai-m-picbtn {
+  height: 28px; padding: 0 9px; border-radius: 99px;
+  border: 1px solid var(--border-strong); background: var(--bg-card);
+  color: var(--text-2); font-size: 12px; display: inline-flex; align-items: center; gap: 4px;
+}
+.ai-m-send {
+  width: 30px; height: 30px; border-radius: 50%; border: none;
+  background: var(--primary); color: #fff; font-size: 15px; font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.ai-m-send:disabled { opacity: 0.35; }
 </style>
 </head>
 <body>
@@ -284,17 +412,17 @@ html, body {
       <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 5-6 8-6s6.5 2 8 6"/></svg>
       <span>学生</span>
     </button>
+    <button class="tab" data-tab="ai" onclick="switchTab('ai')">
+      <span class="tab-ai-pill">AI</span>
+      <span>AI 助手</span>
+    </button>
     <button class="tab" data-tab="talks" onclick="switchTab('talks')">
       <svg viewBox="0 0 24 24"><path d="M21 12a8.5 8.5 0 0 1-12.7 7.4L3 21l1.6-5.3A8.5 8.5 0 1 1 21 12z"/></svg>
       <span>谈话</span>
     </button>
-    <button class="tab" data-tab="study" onclick="switchTab('study')">
-      <svg viewBox="0 0 24 24"><path d="M4 5h12a3 3 0 0 1 3 3v12H7a3 3 0 0 0-3 3V5z"/><path d="M8 9h7M8 13h5"/></svg>
-      <span>待办学习</span>
-    </button>
-    <button class="tab" data-tab="sync" onclick="switchTab('sync')">
-      <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.5 6.3"/><path d="M3 12A9 9 0 0 1 18.5 5.7"/><polyline points="16 5 19 6 18 9"/><polyline points="8 19 5 18 6 15"/></svg>
-      <span>加密同步</span>
+    <button class="tab" data-tab="more" onclick="switchTab('more')">
+      <svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>
+      <span>更多</span>
       <span class="tab-badge" id="dirtyBadge" style="display:none"></span>
     </button>
   </nav>
@@ -609,6 +737,7 @@ if (!Array.isArray(state.deleted_talks)) state.deleted_talks = [];
 if (!Array.isArray(state.deleted_reminders)) state.deleted_reminders = [];
 if (!Array.isArray(state.deleted_employment)) state.deleted_employment = [];
 let activeTab = 'home';
+let moreSubTab = 'study'; // study | sync
 let studySubTab = 'reminders'; // reminders | news | quiz
 let stuQuery = '';
 let stuRiskFilter = '';
@@ -740,21 +869,44 @@ function getTalkReminders() {
    3. 视图渲染
    ============================================================================ */
 function switchTab(tab) {
-  activeTab = tab;
+  if (tab === 'study') {
+    moreSubTab = 'study';
+    activeTab = 'more';
+  } else if (tab === 'sync') {
+    moreSubTab = 'sync';
+    activeTab = 'more';
+  } else {
+    activeTab = tab;
+  }
   document.querySelectorAll('.tab').forEach(el => {
-    el.classList.toggle('active', el.dataset.tab === tab);
+    el.classList.toggle('active', el.dataset.tab === activeTab);
   });
   render();
-  document.getElementById('mainView').scrollTop = 0;
+  if (activeTab === 'ai') {
+    scrollAiBottom();
+  } else {
+    document.getElementById('mainView').scrollTop = 0;
+  }
 }
 
 function render() {
   const root = document.getElementById('mainView');
+  root.classList.toggle('ai-mode', activeTab === 'ai');
   if (activeTab === 'home') root.innerHTML = renderHome();
   else if (activeTab === 'students') root.innerHTML = renderStudents();
+  else if (activeTab === 'ai') root.innerHTML = renderAi();
   else if (activeTab === 'talks') root.innerHTML = renderTalks();
-  else if (activeTab === 'study') root.innerHTML = renderStudy();
-  else if (activeTab === 'sync') root.innerHTML = renderSync();
+  else if (activeTab === 'more') root.innerHTML = renderMore();
+}
+
+function renderMore() {
+  return `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">
+      <button class="subtab ${moreSubTab==='study'?'active':''}" onclick="moreSubTab='study';render()">待办与学习</button>
+      <button class="subtab ${moreSubTab==='sync'?'active':''}" onclick="moreSubTab='sync';render()">加密同步与更新${state.pending_changes > 0 ? ' (' + state.pending_changes + ')' : ''}</button>
+    </div>
+    ${moreSubTab === 'study' ? renderStudy() : renderSync()}
+  `;
 }
 
 function renderHome() {
@@ -784,7 +936,8 @@ function renderHome() {
     <div class="page-h1">${greet}，${esc(name)}</div>
     <p class="page-sub">${todayStr()} · 离线安全运行${state.last_sync_at ? ' · 上次同步 ' + esc(state.last_sync_at) : ''}</p>
     <div class="btn-row" style="margin-bottom:14px">
-      <button class="btn btn-primary" onclick="openTalkModal()">+ 记一次谈话</button>
+      <button class="btn btn-primary" onclick="switchTab('ai')">AI 帮我记谈话</button>
+      <button class="btn" onclick="openTalkModal()">+ 手动记谈话</button>
       <button class="btn" onclick="openReminderModal()">+ 新建待办</button>
     </div>
 
@@ -2223,7 +2376,7 @@ function getNativeAppVersion() {
       return JSON.parse(window.AndroidBridge.getAppVersionInfo());
     }
   } catch (e) {}
-  return { versionName: '1.2.0', versionCode: 6 };
+  return { versionName: '1.3.0', versionCode: 7 };
 }
 
 function formatApkSize(bytes) {
@@ -2334,6 +2487,1179 @@ window.onNativeUpdateInstallStatus = (info) => {
   }
   render();
 };
+
+/* ============================================================================
+   7. 手机端仿 DeepSeek 极简 AI 助手（双轨看图 + 本地脱敏 + 结构化确认入库）
+   ============================================================================ */
+const AI_CFG_KEY = 'han_mobile_ai_cfg_v1';
+const AI_SESS_KEY = 'han_mobile_ai_sessions_v1';
+
+const AI_MAIN_PRESETS = {
+  deepseek: { name: 'DeepSeek（推荐）', base_url: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
+  qwen: { name: '通义千问', base_url: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'qwen-plus' },
+  kimi: { name: 'Kimi', base_url: 'https://api.moonshot.cn/v1', model: 'moonshot-v1-8k' },
+  zhipu: { name: '智谱 GLM', base_url: 'https://open.bigmodel.cn/api/paas/v4', model: 'glm-4-flash' },
+  custom: { name: '自定义接口', base_url: 'http://127.0.0.1:11434/v1', model: 'qwen2.5' }
+};
+
+const AI_VISION_PRESETS = {
+  same: { name: '跟随主模型（主模型支持看图时选此项）', base_url: '', model: '' },
+  zhipu: { name: '智谱视觉 GLM-4V-Flash（免费看图推荐）', base_url: 'https://open.bigmodel.cn/api/paas/v4', model: 'glm-4v-flash' },
+  qwen: { name: '通义千问视觉 Qwen-VL-Plus', base_url: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'qwen-vl-plus' },
+  kimi: { name: 'Kimi 视觉 Moonshot-Vision', base_url: 'https://api.moonshot.cn/v1', model: 'moonshot-v1-8k-vision-preview' },
+  custom: { name: '自定义兼容 OpenAI 视觉接口', base_url: 'http://127.0.0.1:11434/v1', model: 'qwen2.5vl' }
+};
+
+const AI_ALLOWED_TYPES = new Set(['create_talk', 'create_reminder', 'upsert_student']);
+const AI_VALID_METHODS = new Set(['面谈', '宿舍走访', '电话', '微信', '家长沟通']);
+const AI_VALID_RISKS = new Set(['normal', 'watch', 'key', 'high']);
+
+function defaultAiCfg() {
+  return {
+    provider: 'deepseek',
+    base_url: 'https://api.deepseek.com/v1',
+    model: 'deepseek-chat',
+    api_key: '',
+    privacy_mask: true,
+    vision_provider: 'same',
+    vision_base_url: '',
+    vision_model: '',
+    vision_api_key: ''
+  };
+}
+
+function loadAiCfg() {
+  try {
+    let raw = '';
+    if (window.AndroidBridge && typeof window.AndroidBridge.loadAiConfig === 'function') {
+      raw = window.AndroidBridge.loadAiConfig();
+    }
+    if (!raw) raw = localStorage.getItem(AI_CFG_KEY) || '';
+    if (raw) return Object.assign(defaultAiCfg(), JSON.parse(raw));
+  } catch (e) {}
+  return defaultAiCfg();
+}
+
+function saveAiCfg() {
+  const raw = JSON.stringify(aiCfg);
+  try { localStorage.setItem(AI_CFG_KEY, raw); } catch (e) {}
+  try {
+    if (window.AndroidBridge && typeof window.AndroidBridge.saveAiConfig === 'function') {
+      window.AndroidBridge.saveAiConfig(raw);
+    }
+  } catch (e) {}
+}
+
+function loadAiSessions() {
+  try {
+    const raw = localStorage.getItem(AI_SESS_KEY) || '';
+    if (raw) {
+      const arr = JSON.parse(raw);
+      if (Array.isArray(arr)) return arr;
+    }
+  } catch (e) {}
+  return [];
+}
+
+function saveAiSessions() {
+  try {
+    // 仅保留最近 20 条会话，避免 localStorage 体积膨胀
+    const trimmed = aiSessions.slice(0, 20).map((s, sIdx) => ({
+      id: s.id,
+      title: s.title,
+      updated_at: s.updated_at,
+      messages: (s.messages || []).slice(-30).map((m, mIdx, arr) => ({
+        id: m.id,
+        role: m.role,
+        content: m.content,
+        // 仅保留当前会话最近 4 条图片缩略图以节省空间
+        images: (sIdx === 0 && mIdx >= arr.length - 4) ? (m.images || []) : [],
+        actions: m.actions || [],
+        masked_notice: m.masked_notice || ''
+      }))
+    }));
+    localStorage.setItem(AI_SESS_KEY, JSON.stringify(trimmed));
+  } catch (e) {
+    try {
+      // 空间紧张时剥离历史图片继续持久化文本与卡片
+      const light = aiSessions.slice(0, 12).map(s => ({
+        id: s.id, title: s.title, updated_at: s.updated_at,
+        messages: (s.messages || []).slice(-20).map(m => Object.assign({}, m, { images: [] }))
+      }));
+      localStorage.setItem(AI_SESS_KEY, JSON.stringify(light));
+    } catch (e2) {}
+  }
+}
+
+let aiCfg = loadAiCfg();
+let aiSessions = loadAiSessions();
+let aiCurrentSessionId = aiSessions.length ? aiSessions[0].id : '';
+let aiDraftText = '';
+let aiPendingImages = [];
+let aiSending = false;
+
+function getCurrentAiSession() {
+  return aiSessions.find(s => s.id === aiCurrentSessionId) || null;
+}
+
+function isLocalAiUrl(url) {
+  return /^https?:\/\/(127\.0\.0\.1|localhost|10\.|192\.168\.)/i.test(String(url || '').trim());
+}
+
+function hasMobileAiKey() {
+  return !!(String(aiCfg.api_key || '').trim() || isLocalAiUrl(aiCfg.base_url));
+}
+
+function isTextOnlyModelName(name) {
+  const low = String(name || '').trim().toLowerCase();
+  return low === 'deepseek-chat' || low === 'deepseek-reasoner' || low.startsWith('deepseek-chat-') || low.startsWith('deepseek-reasoner-');
+}
+
+function getMobileVisionCfg() {
+  const vp = String(aiCfg.vision_provider || 'same');
+  if (vp !== 'same' && aiCfg.vision_base_url && aiCfg.vision_model) {
+    return {
+      separate: true,
+      base_url: String(aiCfg.vision_base_url).replace(/\/+$/, ''),
+      model: String(aiCfg.vision_model).trim(),
+      api_key: String(aiCfg.vision_api_key || aiCfg.api_key || '').trim()
+    };
+  }
+  return {
+    separate: false,
+    base_url: String(aiCfg.base_url || '').replace(/\/+$/, ''),
+    model: String(aiCfg.model || '').trim(),
+    api_key: String(aiCfg.api_key || '').trim()
+  };
+}
+
+function canMobileVision() {
+  const vc = getMobileVisionCfg();
+  if (!vc.api_key && !isLocalAiUrl(vc.base_url)) return false;
+  return vc.separate || !isTextOnlyModelName(vc.model);
+}
+
+// 原生异步 HTTP 桥接（彻底规避 file:// WebView 跨域拦截）
+const _nativeAiPending = {};
+window.onNativeAiResponse = (packet) => {
+  if (!packet || !packet.reqId) return;
+  const cb = _nativeAiPending[packet.reqId];
+  if (!cb) return;
+  delete _nativeAiPending[packet.reqId];
+  cb(packet.result || { ok: false, error: '无响应' });
+};
+
+function callMobileLlmRaw(baseUrl, apiKey, payloadObj) {
+  const endpoint = String(baseUrl || '').replace(/\/+$/, '') + '/chat/completions';
+  const bodyStr = JSON.stringify(payloadObj);
+
+  if (window.AndroidBridge && typeof window.AndroidBridge.callAiApiAsync === 'function') {
+    return new Promise((resolve, reject) => {
+      const reqId = 'air_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+      const timer = setTimeout(() => {
+        if (_nativeAiPending[reqId]) {
+          delete _nativeAiPending[reqId];
+          reject(new Error('请求大模型超时，请检查网络连接'));
+        }
+      }, 95000);
+      _nativeAiPending[reqId] = (res) => {
+        clearTimeout(timer);
+        if (!res || !res.ok) {
+          reject(new Error((res && res.error) || '大模型请求失败'));
+          return;
+        }
+        try {
+          const data = JSON.parse(res.body);
+          const content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+          if (Array.isArray(content)) {
+            resolve(content.map(p => (p && p.text) || '').join('\n').trim());
+          } else {
+            resolve(String(content || '').trim());
+          }
+        } catch (e) {
+          reject(new Error('解析大模型响应异常：' + e.message));
+        }
+      };
+      window.AndroidBridge.callAiApiAsync(reqId, endpoint, String(apiKey || ''), bodyStr);
+    });
+  }
+
+  // 浏览器环境直连兜底
+  const headers = { 'Content-Type': 'application/json' };
+  if (apiKey) headers['Authorization'] = 'Bearer ' + apiKey;
+  return fetch(endpoint, { method: 'POST', headers, body: bodyStr }).then(async (resp) => {
+    const txt = await resp.text();
+    if (!resp.ok) throw new Error(`大模型接口错误 (${resp.status})：${txt.slice(0, 220)}`);
+    const data = JSON.parse(txt);
+    const content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+    if (Array.isArray(content)) return content.map(p => (p && p.text) || '').join('\n').trim();
+    return String(content || '').trim();
+  });
+}
+
+function matchStudentsMobile(text, students) {
+  if (!text || !students || !students.length) return [];
+  const nickRe = /[小阿老]([\u4e00-\u9fa5])/g;
+  const nickChars = new Set();
+  let m;
+  while ((m = nickRe.exec(text)) !== null) nickChars.add(m[1]);
+
+  const scored = [];
+  for (const s of students) {
+    const name = String(s.name || '').trim();
+    const sno = String(s.student_no || '').trim();
+    let score = 0;
+    if (sno.length >= 4 && text.includes(sno)) score = Math.max(score, 100);
+    if (name && text.includes(name)) score = Math.max(score, 95);
+    else if (name.length >= 3 && text.includes(name.slice(1))) score = Math.max(score, 80);
+    else if (name.length >= 2 && nickChars.size > 0) {
+      const given = name.slice(1);
+      for (const ch of nickChars) {
+        if (given.includes(ch)) score = Math.max(score, given === ch ? 65 : 55);
+      }
+    }
+    if (score > 0) scored.push([score, s]);
+  }
+  scored.sort((a, b) => (b[0] - a[0]) || String(a[1].student_no || '').localeCompare(String(b[1].student_no || '')));
+  return scored.slice(0, 8).map(x => x[1]);
+}
+
+function createMobilePrivacyMasker(enabled, matchedStudents) {
+  const aliasToStu = {};
+  const nameToAlias = [];
+  const tokenToReal = {};
+  let maskedStuCnt = 0, maskedPhoneCnt = 0, maskedIdCnt = 0;
+
+  if (enabled) {
+    matchedStudents.forEach((stu, i) => {
+      const idx = i + 1;
+      const alias = `学生#${idx}`;
+      const snoAlias = `学号#${idx}`;
+      aliasToStu[alias] = stu;
+      tokenToReal[alias] = stu.name;
+      if (stu.student_no) {
+        tokenToReal[snoAlias] = stu.student_no;
+        nameToAlias.push([stu.student_no, snoAlias]);
+      }
+      if (stu.name) {
+        nameToAlias.push([stu.name, alias]);
+        if (stu.name.length >= 3) nameToAlias.push([stu.name.slice(1), alias]);
+      }
+      if (stu.phone) {
+        const pTok = `[电话#S${idx}]`;
+        tokenToReal[pTok] = stu.phone;
+        nameToAlias.push([stu.phone, pTok]);
+      }
+      if (stu.parent_phone) {
+        const ppTok = `[家长电话#S${idx}]`;
+        tokenToReal[ppTok] = stu.parent_phone;
+        nameToAlias.push([stu.parent_phone, ppTok]);
+      }
+    });
+    nameToAlias.sort((a, b) => b[0].length - a[0].length);
+  }
+
+  function maskText(text) {
+    if (!enabled || !text) return text;
+    let out = String(text);
+    const touched = new Set();
+    for (const [raw, alias] of nameToAlias) {
+      if (raw && out.includes(raw)) {
+        out = out.split(raw).join(alias);
+        if (alias.startsWith('学生#')) touched.add(alias);
+      }
+    }
+    const aliasKeys = Object.keys(aliasToStu);
+    if (aliasKeys.length === 1) {
+      const onlyAlias = aliasKeys[0];
+      const given = String(aliasToStu[onlyAlias].name || '').slice(1);
+      out = out.replace(/[小阿老]([\u4e00-\u9fa5])/g, (full, ch) => {
+        if (given.includes(ch)) { touched.add(onlyAlias); return onlyAlias; }
+        return full;
+      });
+    }
+    maskedStuCnt = Math.max(maskedStuCnt, touched.size);
+
+    out = out.replace(/(^|[^\d])(1[3-9]\d{9})(?!\d)/g, (full, pre, num) => {
+      for (const k of Object.keys(tokenToReal)) {
+        if (tokenToReal[k] === num) return pre + k;
+      }
+      maskedPhoneCnt++;
+      const tok = `[电话#${maskedPhoneCnt}]`;
+      tokenToReal[tok] = num;
+      return pre + tok;
+    });
+    out = out.replace(/(^|[^\d])(\d{17}[\dXx])(?!\d)/g, (full, pre) => {
+      maskedIdCnt++;
+      return pre + '[证件号已脱敏]';
+    });
+    return out;
+  }
+
+  function unmaskText(text) {
+    if (!enabled || !text) return text;
+    let out = String(text);
+    const keys = Object.keys(tokenToReal).sort((a, b) => b.length - a.length);
+    for (const k of keys) {
+      out = out.split(k).join(tokenToReal[k]);
+    }
+    return out;
+  }
+
+  function unmaskObj(obj) {
+    if (typeof obj === 'string') return unmaskText(obj);
+    if (Array.isArray(obj)) return obj.map(unmaskObj);
+    if (obj && typeof obj === 'object') {
+      const res = {};
+      for (const k of Object.keys(obj)) res[k] = unmaskObj(obj[k]);
+      return res;
+    }
+    return obj;
+  }
+
+  function summaryNotice() {
+    if (!enabled) return '';
+    const parts = [];
+    if (maskedStuCnt) parts.push(`${maskedStuCnt} 位学生标识`);
+    if (maskedPhoneCnt) parts.push(`${maskedPhoneCnt} 个号码`);
+    if (maskedIdCnt) parts.push(`${maskedIdCnt} 组证件号`);
+    return parts.length ? ('本次对话已本地自动脱敏：' + parts.join('、')) : '已启用本地脱敏保护';
+  }
+
+  return { enabled, maskText, unmaskText, unmaskObj, summaryNotice };
+}
+
+function buildMobileLocalContext(text, matched, masker) {
+  const lines = [];
+  if (matched.length) {
+    lines.push('【可能涉及的在籍学生】');
+    matched.forEach((s, i) => {
+      const label = masker.enabled ? `学生#${i + 1}` : s.name;
+      const snoLabel = masker.enabled ? `学号#${i + 1}` : s.student_no;
+      lines.push(`- ${label} | 学号:${snoLabel} | 班级:${s.class_name || '未分班'} | 宿舍:${s.dorm || '未填'} | 风险:${s.risk_level || 'normal'}`);
+      const recent = state.talks.filter(t => t.student_no === s.student_no).sort(compareTalksDesc).slice(0, 2);
+      recent.forEach(t => {
+        lines.push(`  · 历史谈话 ${t.talk_date} (${t.method || '面谈'}): ${masker.maskText(t.topic)} [等级:${t.risk_level}]`);
+      });
+    });
+  }
+  if (/复谈|逾期|高危|重点|关注|待办|提醒|安排|统计|情况/.test(text)) {
+    const rems = getTalkReminders().slice(0, 8);
+    if (rems.length) {
+      lines.push('【当前重点复谈队列】');
+      rems.forEach(r => {
+        const due = r.daysLeft < 0 ? `逾期${Math.abs(r.daysLeft)}天` : (r.daysLeft === 0 ? '今日复谈' : `${r.daysLeft}天后`);
+        lines.push(`- ${masker.maskText(r.student.name)} (${r.student.class_name || ''}) 等级:${r.student.risk_level} | ${due} (${r.nextDate})`);
+      });
+    }
+    const todos = state.reminders.filter(r => !r.is_done).slice(0, 8);
+    if (todos.length) {
+      lines.push('【未完成待办提醒】');
+      todos.forEach(r => lines.push(`- [${r.priority || 'normal'}] ${masker.maskText(r.title)} (${r.remind_at})`));
+    }
+  }
+  return lines.length ? lines.join('\n') : '（本次未命中特定学生记录）';
+}
+
+function buildMobileSystemPrompt(localCtx) {
+  const teacher = (state.meta && state.meta.teacher_name) || '韩老师';
+  const d = new Date();
+  const wk = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][d.getDay()];
+  const td = todayStr();
+  return `你是「${teacher}的辅导员工作台」内置 AI 信息处理助手。今天是 ${td}（${wk}）。
+【当前本地工作台上下文】
+${localCtx}
+
+请严格只返回一个合法 JSON 对象，不要包含 JSON 以外的多余文字：
+{
+  "reply": "给辅导员的简洁中文回复（总结关键信息、风险提醒或回答问题）",
+  "actions": [
+    // 仅在需要记录/新建/修改时输出，纯查询输出空数组 []；严禁任何删除操作。支持 3 种 type：
+    // 1) "create_talk": data含 student_name, student_no, talk_date("${td}"), method("面谈|宿舍走访|电话|微信|家长沟通"), topic(15字内), content, follow_up, risk_level("normal|watch|key|high"), next_talk_date(留空自动算)
+    // 2) "create_reminder": data含 title, content, remind_at("YYYY-MM-DD HH:MM"), repeat_type("once|daily|weekly|monthly"), priority("normal|high|low")
+    // 3) "upsert_student": data含 student_no, name, class_name, dorm, phone, risk_level, notes
+  ]
+}`;
+}
+
+function extractJsonBlockMobile(text) {
+  let s = String(text || '').trim();
+  const fence = s.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (fence) s = fence[1].trim();
+  try { return JSON.parse(s); } catch (e) {}
+  const i = s.indexOf('{'), j = s.lastIndexOf('}');
+  if (i !== -1 && j > i) {
+    try { return JSON.parse(s.slice(i, j + 1)); } catch (e) {}
+  }
+  return null;
+}
+
+function enrichMobileActions(rawActions, matchedStudents) {
+  const bySno = new Map(state.students.map(s => [s.student_no, s]));
+  const byName = new Map();
+  state.students.forEach(s => {
+    const arr = byName.get(s.name) || [];
+    arr.push(s);
+    byName.set(s.name, arr);
+  });
+
+  const out = [];
+  for (const raw of (Array.isArray(rawActions) ? rawActions : [])) {
+    if (!raw || typeof raw !== 'object') continue;
+    const atype = String(raw.type || '').trim();
+    if (!AI_ALLOWED_TYPES.has(atype)) continue;
+    const data = Object.assign({}, raw.data || {});
+    const card = {
+      action_id: 'ac_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      type: atype,
+      status: 'pending',
+      data,
+      candidates: []
+    };
+
+    if (atype === 'create_talk') {
+      const sno = String(data.student_no || '').trim();
+      const sname = String(data.student_name || '').trim();
+      let resolved = null;
+      let cands = [];
+      if (sno && bySno.has(sno)) resolved = bySno.get(sno);
+      else if (sname && byName.has(sname)) {
+        const list = byName.get(sname);
+        if (list.length === 1) resolved = list[0];
+        else cands = list;
+      } else {
+        const hits = sname ? matchStudentsMobile(sname, state.students) : matchedStudents;
+        if (hits.length === 1) resolved = hits[0];
+        else if (hits.length > 1) cands = hits;
+        else if (matchedStudents.length === 1) resolved = matchedStudents[0];
+        else if (matchedStudents.length > 1) cands = matchedStudents;
+      }
+      if (resolved) {
+        data.student_no = resolved.student_no;
+        data.student_name = resolved.name;
+      } else if (cands.length) {
+        data.student_no = cands[0].student_no;
+        data.student_name = cands[0].name;
+        card.candidates = cands.slice(0, 6).map(c => ({ student_no: c.student_no, name: c.name, class_name: c.class_name || '' }));
+      }
+      data.talk_date = String(data.talk_date || todayStr()).trim();
+      data.method = AI_VALID_METHODS.has(data.method) ? data.method : '面谈';
+      const rk = String(data.risk_level || 'normal').toLowerCase();
+      data.risk_level = AI_VALID_RISKS.has(rk) ? rk : 'normal';
+      if (!String(data.next_talk_date || '').trim() && data.risk_level !== 'normal') {
+        data.next_talk_date = calcNextTalkDate(data.talk_date, data.risk_level);
+      }
+      data.topic = String(data.topic || '日常谈心谈话').trim();
+      data.content = String(data.content || '').trim();
+      data.follow_up = String(data.follow_up || '').trim();
+    } else if (atype === 'create_reminder') {
+      data.title = String(data.title || '').trim();
+      if (!data.title) continue;
+      data.remind_at = String(data.remind_at || `${todayStr()} 09:00`).trim();
+      data.priority = ['low', 'normal', 'high'].includes(data.priority) ? data.priority : 'normal';
+      data.repeat_type = ['once', 'daily', 'weekly', 'monthly'].includes(data.repeat_type) ? data.repeat_type : 'once';
+      data.content = String(data.content || '').trim();
+    } else if (atype === 'upsert_student') {
+      const sno = String(data.student_no || '').trim();
+      const sname = String(data.name || '').trim();
+      let existing = sno ? bySno.get(sno) : null;
+      if (!existing && sname && (byName.get(sname) || []).length === 1) existing = byName.get(sname)[0];
+      if (existing) {
+        data.student_no = existing.student_no;
+        data.name = existing.name;
+        data.is_update = true;
+      } else {
+        data.is_update = false;
+      }
+      if (!data.name && !data.student_no) continue;
+    }
+    out.push(card);
+  }
+  return out;
+}
+
+function scrollAiBottom() {
+  setTimeout(() => {
+    const el = document.getElementById('aiFeedScroll');
+    if (el) el.scrollTop = el.scrollHeight;
+  }, 30);
+}
+
+function aiSyncSendBtn() {
+  const btn = document.getElementById('aiSendBtn');
+  if (!btn) return;
+  btn.disabled = aiSending || (!aiDraftText.trim() && aiPendingImages.length === 0);
+}
+
+function renderAiCardHtml(msgId, card) {
+  const titleMap = {
+    create_talk: '新建谈心谈话记录',
+    create_reminder: '新建待办提醒',
+    upsert_student: card.data && card.data.is_update ? '更新学生档案' : '新增学生档案'
+  };
+  const stText = card.status === 'confirmed' ? '已入库' : card.status === 'dismissed' ? '已忽略' : '待核对入库';
+  let body = '';
+  if (card.status === 'confirmed') {
+    body = `<div style="font-size:12.5px;color:var(--ok)">✓ ${esc(card.result_summary || '已写入本地工作台')}</div>`;
+  } else if (card.status === 'dismissed') {
+    body = `<div style="font-size:12px;color:var(--text-3)">已忽略此建议</div>`;
+  } else if (card.type === 'create_talk') {
+    const d = card.data || {};
+    const stuOpts = state.students.map(s =>
+      `<option value="${esc(s.student_no)}" ${s.student_no === d.student_no ? 'selected' : ''}>${esc(s.name)}（${esc(s.student_no)} ${esc(s.class_name || '')}）</option>`
+    ).join('');
+    body = `
+      ${(card.candidates && card.candidates.length > 1) ? `
+        <div class="ai-m-cands">
+          <span style="font-size:11.5px;color:var(--text-2);align-self:center">点选重名学生：</span>
+          ${card.candidates.map(c => `
+            <button class="ai-m-cand ${d.student_no === c.student_no ? 'active' : ''}" onclick="aiPickCandidate('${jsStr(msgId)}','${jsStr(card.action_id)}','${jsStr(c.student_no)}','${jsStr(c.name)}')">
+              ${esc(c.name)}·${esc(c.class_name || c.student_no)}
+            </button>
+          `).join('')}
+        </div>
+      ` : ''}
+      <div class="ai-m-field">
+        <label>谈话学生</label>
+        <select class="select" onchange="aiEditCard('${jsStr(msgId)}','${jsStr(card.action_id)}','student_no',this.value)">
+          <option value="">-- 请选择在籍学生 --</option>
+          ${stuOpts}
+        </select>
+      </div>
+      <div class="ai-m-grid2">
+        <div class="ai-m-field"><label>日期</label><input class="input" type="date" value="${esc(d.talk_date || todayStr())}" oninput="aiEditCard('${jsStr(msgId)}','${jsStr(card.action_id)}','talk_date',this.value)" /></div>
+        <div class="ai-m-field"><label>方式</label>
+          <select class="select" onchange="aiEditCard('${jsStr(msgId)}','${jsStr(card.action_id)}','method',this.value)">
+            ${['面谈','宿舍走访','电话','微信','家长沟通'].map(m => `<option ${d.method===m?'selected':''}>${m}</option>`).join('')}
+          </select>
+        </div>
+        <div class="ai-m-field"><label>风险等级</label>
+          <select class="select" onchange="aiEditCard('${jsStr(msgId)}','${jsStr(card.action_id)}','risk_level',this.value)">
+            <option value="normal" ${d.risk_level==='normal'?'selected':''}>正常</option>
+            <option value="watch" ${d.risk_level==='watch'?'selected':''}>关注</option>
+            <option value="key" ${d.risk_level==='key'?'selected':''}>重点</option>
+            <option value="high" ${d.risk_level==='high'?'selected':''}>高危</option>
+          </select>
+        </div>
+        <div class="ai-m-field"><label>计划复谈</label><input class="input" placeholder="留空自动算" value="${esc(d.next_talk_date || '')}" oninput="aiEditCard('${jsStr(msgId)}','${jsStr(card.action_id)}','next_talk_date',this.value)" /></div>
+      </div>
+      <div class="ai-m-field"><label>谈话主题</label><input class="input" value="${esc(d.topic || '')}" oninput="aiEditCard('${jsStr(msgId)}','${jsStr(card.action_id)}','topic',this.value)" /></div>
+      <div class="ai-m-field"><label>谈话要点</label><textarea class="textarea" oninput="aiEditCard('${jsStr(msgId)}','${jsStr(card.action_id)}','content',this.value)">${esc(d.content || '')}</textarea></div>
+      <div class="ai-m-field"><label>后续跟进</label><input class="input" value="${esc(d.follow_up || '')}" oninput="aiEditCard('${jsStr(msgId)}','${jsStr(card.action_id)}','follow_up',this.value)" /></div>
+      <div class="btn-row" style="justify-content:flex-end;margin-top:6px">
+        <button class="btn btn-sm" onclick="aiDismissCard('${jsStr(msgId)}','${jsStr(card.action_id)}')">忽略</button>
+        <button class="btn btn-sm btn-primary" onclick="aiConfirmCard('${jsStr(msgId)}','${jsStr(card.action_id)}')">确认写入谈话</button>
+      </div>
+    `;
+  } else if (card.type === 'create_reminder') {
+    const d = card.data || {};
+    body = `
+      <div class="ai-m-field"><label>待办标题</label><input class="input" value="${esc(d.title || '')}" oninput="aiEditCard('${jsStr(msgId)}','${jsStr(card.action_id)}','title',this.value)" /></div>
+      <div class="ai-m-grid2">
+        <div class="ai-m-field"><label>提醒时间</label><input class="input" value="${esc(d.remind_at || '')}" oninput="aiEditCard('${jsStr(msgId)}','${jsStr(card.action_id)}','remind_at',this.value)" /></div>
+        <div class="ai-m-field"><label>优先级</label>
+          <select class="select" onchange="aiEditCard('${jsStr(msgId)}','${jsStr(card.action_id)}','priority',this.value)">
+            <option value="normal" ${d.priority==='normal'?'selected':''}>普通</option>
+            <option value="high" ${d.priority==='high'?'selected':''}>重要</option>
+            <option value="low" ${d.priority==='low'?'selected':''}>一般</option>
+          </select>
+        </div>
+      </div>
+      <div class="ai-m-field"><label>说明</label><input class="input" value="${esc(d.content || '')}" oninput="aiEditCard('${jsStr(msgId)}','${jsStr(card.action_id)}','content',this.value)" /></div>
+      <div class="btn-row" style="justify-content:flex-end;margin-top:6px">
+        <button class="btn btn-sm" onclick="aiDismissCard('${jsStr(msgId)}','${jsStr(card.action_id)}')">忽略</button>
+        <button class="btn btn-sm btn-primary" onclick="aiConfirmCard('${jsStr(msgId)}','${jsStr(card.action_id)}')">确认新建待办</button>
+      </div>
+    `;
+  } else if (card.type === 'upsert_student') {
+    const d = card.data || {};
+    body = `
+      <div class="ai-m-grid2">
+        <div class="ai-m-field"><label>姓名</label><input class="input" value="${esc(d.name || '')}" oninput="aiEditCard('${jsStr(msgId)}','${jsStr(card.action_id)}','name',this.value)" /></div>
+        <div class="ai-m-field"><label>学号</label><input class="input" value="${esc(d.student_no || '')}" oninput="aiEditCard('${jsStr(msgId)}','${jsStr(card.action_id)}','student_no',this.value)" /></div>
+        <div class="ai-m-field"><label>班级</label><input class="input" value="${esc(d.class_name || '')}" oninput="aiEditCard('${jsStr(msgId)}','${jsStr(card.action_id)}','class_name',this.value)" /></div>
+        <div class="ai-m-field"><label>宿舍</label><input class="input" value="${esc(d.dorm || '')}" oninput="aiEditCard('${jsStr(msgId)}','${jsStr(card.action_id)}','dorm',this.value)" /></div>
+        <div class="ai-m-field"><label>电话</label><input class="input" value="${esc(d.phone || '')}" oninput="aiEditCard('${jsStr(msgId)}','${jsStr(card.action_id)}','phone',this.value)" /></div>
+        <div class="ai-m-field"><label>关注等级</label>
+          <select class="select" onchange="aiEditCard('${jsStr(msgId)}','${jsStr(card.action_id)}','risk_level',this.value)">
+            <option value="">保持不变</option>
+            <option value="normal" ${d.risk_level==='normal'?'selected':''}>正常</option>
+            <option value="watch" ${d.risk_level==='watch'?'selected':''}>关注</option>
+            <option value="key" ${d.risk_level==='key'?'selected':''}>重点</option>
+            <option value="high" ${d.risk_level==='high'?'selected':''}>高危</option>
+          </select>
+        </div>
+      </div>
+      <div class="ai-m-field"><label>备注</label><input class="input" value="${esc(d.notes || '')}" oninput="aiEditCard('${jsStr(msgId)}','${jsStr(card.action_id)}','notes',this.value)" /></div>
+      <div class="btn-row" style="justify-content:flex-end;margin-top:6px">
+        <button class="btn btn-sm" onclick="aiDismissCard('${jsStr(msgId)}','${jsStr(card.action_id)}')">忽略</button>
+        <button class="btn btn-sm btn-primary" onclick="aiConfirmCard('${jsStr(msgId)}','${jsStr(card.action_id)}')">${d.is_update ? '确认更新学生' : '确认新增学生'}</button>
+      </div>
+    `;
+  }
+  return `
+    <div class="ai-m-card ${esc(card.status)}">
+      <div class="ai-m-chead">
+        <span class="ai-m-ctitle">${titleMap[card.type] || '工作台记录'}</span>
+        <span class="ai-m-cstate ${esc(card.status)}">${stText}</span>
+      </div>
+      ${body}
+    </div>
+  `;
+}
+
+function renderAi() {
+  const sess = getCurrentAiSession();
+  const msgs = sess ? (sess.messages || []) : [];
+  const hasKey = hasMobileAiKey();
+  const canVis = canMobileVision();
+
+  const feedHtml = (!msgs.length && !aiSending)
+    ? `
+      ${!hasKey ? `
+        <div class="sync-banner" onclick="openAiConfigModal()">
+          <span>尚未配置大模型 API Key（支持 DeepSeek / 智谱 / 通义千问）</span>
+          <strong>去配置 →</strong>
+        </div>
+      ` : ''}
+      <div class="ai-m-empty">
+        <div class="ai-m-mark">AI</div>
+        <h2>今天想整理什么信息？</h2>
+        <p>口述谈心情况或传一张聊天截图、手写笔记，我帮你提炼成确认卡片一键入库</p>
+        <div class="ai-m-chips">
+          <button class="ai-m-chip" onclick="aiFillPrompt('今天和学生面谈了一次，他最近状态有点焦虑，帮我整理成谈心谈话记录。', false)">记一次谈心谈话</button>
+          <button class="ai-m-chip" onclick="aiTriggerImagePick()">传照片 / 截图整理</button>
+          <button class="ai-m-chip" onclick="aiFillPrompt('提醒我明天上午9点核对奖助学金材料，设为重要待办。', false)">新建待办提醒</button>
+          <button class="ai-m-chip" onclick="aiFillPrompt('帮我梳理一下目前需要重点复谈的学生和未完成待办。', true)">查重点复谈与待办</button>
+        </div>
+      </div>
+    `
+    : msgs.map(m => {
+        if (m.role === 'user') {
+          return `
+            <div class="ai-m-msg user">
+              <div class="ai-m-ububble">
+                ${(m.images && m.images.length) ? `<div class="ai-m-imgs">${m.images.map(im => `<img class="ai-m-thumb" src="${im}" onclick="openAiImagePreview(this.src)" />`).join('')}</div>` : ''}
+                ${m.content ? `<div>${esc(m.content)}</div>` : ''}
+              </div>
+            </div>
+          `;
+        }
+        return `
+          <div class="ai-m-msg assistant">
+            <div class="ai-m-ablock">
+              <div class="ai-m-aicon">AI</div>
+              <div class="ai-m-amain">
+                <div class="ai-m-atext">${esc(m.content || '')}</div>
+                ${m.masked_notice ? `<div class="ai-m-masknote">${esc(m.masked_notice)}</div>` : ''}
+                ${(m.actions && m.actions.length) ? m.actions.map(c => renderAiCardHtml(m.id, c)).join('') : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('') + (aiSending ? `
+        <div class="ai-m-msg assistant">
+          <div class="ai-m-ablock">
+            <div class="ai-m-aicon">AI</div>
+            <div class="ai-m-amain"><div style="font-size:13px;color:var(--text-3);padding-top:2px">正在整理信息并核对本地台账...</div></div>
+          </div>
+        </div>
+      ` : '');
+
+  return `
+    <div class="ai-m-head">
+      <div style="display:flex;gap:6px">
+        <button class="ai-m-hbtn" onclick="openAiHistoryModal()">历史</button>
+        <button class="ai-m-hbtn" onclick="aiStartNewChat()">新对话</button>
+      </div>
+      <div class="ai-m-model tabular">${hasKey ? esc(aiCfg.model || 'AI') : '未配置 API Key'}</div>
+      <button class="ai-m-hbtn" onclick="openAiConfigModal()">配置</button>
+    </div>
+
+    <div class="ai-m-scroll" id="aiFeedScroll">${feedHtml}</div>
+
+    <div class="ai-m-footer">
+      <div class="ai-m-composer">
+        ${aiPendingImages.length ? `
+          <div class="ai-m-pimgs">
+            ${aiPendingImages.map((im, idx) => `
+              <div class="ai-m-pwrap">
+                <img src="${im}" />
+                <button class="ai-m-prm" onclick="aiPendingImages.splice(${idx},1);render()">×</button>
+              </div>
+            `).join('')}
+            ${!canVis ? '<span style="font-size:11px;color:var(--warn)">需在右上角「配置」中选看图模型</span>' : ''}
+          </div>
+        ` : ''}
+        <textarea
+          id="aiComposerInput"
+          class="ai-m-input"
+          rows="1"
+          placeholder="告诉 AI 今天的谈话、学生近况，或点下方传照片..."
+          oninput="aiDraftText=this.value;this.style.height='auto';this.style.height=Math.min(this.scrollHeight,96)+'px';aiSyncSendBtn()"
+        >${esc(aiDraftText)}</textarea>
+        <div class="ai-m-cbar">
+          <div class="ai-m-cleft">
+            <input id="aiImgInput" type="file" accept="image/*" multiple style="display:none" onchange="aiOnImagesPicked(this)" />
+            <button class="ai-m-picbtn" ${aiPendingImages.length >= 3 || aiSending ? 'disabled' : ''} onclick="aiTriggerImagePick()">+ 照片</button>
+            <span style="font-size:11px;color:var(--text-3)">${aiCfg.privacy_mask ? '本地脱敏已开' : '未脱敏'}</span>
+          </div>
+          <button id="aiSendBtn" class="ai-m-send" ${aiSending || (!aiDraftText.trim() && !aiPendingImages.length) ? 'disabled' : ''} onclick="aiSendMessage()">↑</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function aiStartNewChat() {
+  aiCurrentSessionId = '';
+  aiPendingImages = [];
+  render();
+}
+
+function aiFillPrompt(text, sendNow) {
+  aiDraftText = text;
+  if (sendNow) {
+    aiSendMessage();
+  } else {
+    render();
+    setTimeout(() => {
+      const el = document.getElementById('aiComposerInput');
+      if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+    }, 30);
+  }
+}
+
+function aiTriggerImagePick() {
+  const el = document.getElementById('aiImgInput');
+  if (el) el.click();
+}
+
+function compressMobileImage(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('读取图片失败'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('图片解码失败'));
+      img.onload = () => {
+        const maxSide = 1280;
+        let w = img.width, h = img.height;
+        if (w > maxSide || h > maxSide) {
+          const r = Math.min(maxSide / w, maxSide / h);
+          w = Math.round(w * r);
+          h = Math.round(h * r);
+        }
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        c.getContext('2d').drawImage(img, 0, 0, w, h);
+        resolve(c.toDataURL('image/jpeg', 0.8));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function aiOnImagesPicked(inputEl) {
+  const files = Array.from((inputEl && inputEl.files) || []);
+  if (inputEl) inputEl.value = '';
+  for (const f of files) {
+    if (aiPendingImages.length >= 3) { showToast('单次最多附带 3 张照片'); break; }
+    try {
+      const dataUrl = await compressMobileImage(f);
+      aiPendingImages.push(dataUrl);
+    } catch (e) {
+      showToast('图片处理失败');
+    }
+  }
+  render();
+}
+
+function openAiImagePreview(src) {
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-mask" onclick="closeModal()">
+      <div class="modal-sheet" onclick="event.stopPropagation()">
+        <div class="modal-head"><h3 class="modal-title">图片预览</h3><button class="close-x" onclick="closeModal()">×</button></div>
+        <img src="${src}" style="width:100%;border-radius:8px" />
+      </div>
+    </div>
+  `;
+}
+
+async function aiSendMessage() {
+  if (aiSending) return;
+  const text = aiDraftText.trim();
+  const imgs = aiPendingImages.slice(0, 3);
+  if (!text && !imgs.length) return;
+  if (!hasMobileAiKey()) {
+    openAiConfigModal();
+    showToast('请先填写大模型 API Key');
+    return;
+  }
+
+  let sess = getCurrentAiSession();
+  if (!sess) {
+    sess = {
+      id: 's_' + uid(),
+      title: (text || '图片信息整理').replace(/\s+/g, ' ').slice(0, 18),
+      updated_at: nowStr(),
+      messages: []
+    };
+    aiSessions.unshift(sess);
+    aiCurrentSessionId = sess.id;
+  }
+  const histMsgs = sess.messages.slice(-6);
+  sess.messages.push({ id: 'm_' + uid(), role: 'user', content: text, images: imgs, actions: [] });
+  sess.updated_at = nowStr();
+  aiDraftText = '';
+  aiPendingImages = [];
+  aiSending = true;
+  saveAiSessions();
+  render();
+  scrollAiBottom();
+
+  try {
+    const vcfg = getMobileVisionCfg();
+    let imgTranscribed = '';
+    const twoStage = imgs.length > 0 && vcfg.separate;
+    if (imgs.length > 0 && !vcfg.separate && isTextOnlyModelName(vcfg.model)) {
+      throw new Error('当前主模型（DeepSeek 文字版）不支持看图。请点右上角「配置 → 视觉看图模型」选用免费智谱 GLM-4V-Flash 或通义千问视觉后重试。');
+    }
+    if (twoStage) {
+      const vContent = [{ type: 'text', text: '请准确转写以下照片中的所有文字、表格、手写笔记或聊天截图要点，不要编造。' }];
+      imgs.forEach(u => vContent.push({ type: 'image_url', image_url: { url: u } }));
+      imgTranscribed = await callMobileLlmRaw(vcfg.base_url, vcfg.api_key, {
+        model: vcfg.model,
+        messages: [{ role: 'user', content: vContent }],
+        temperature: 0.2,
+        max_tokens: 1800
+      });
+    }
+
+    const matchSource = [text, imgTranscribed].concat(histMsgs.slice(-3).map(h => h.content || '')).join('\n');
+    const matched = matchStudentsMobile(matchSource, state.students);
+    const masker = createMobilePrivacyMasker(!!aiCfg.privacy_mask, matched);
+    const localCtx = buildMobileLocalContext(matchSource, matched, masker);
+
+    const apiMsgs = [{ role: 'system', content: buildMobileSystemPrompt(localCtx) }];
+    histMsgs.forEach(h => {
+      if (h.content) apiMsgs.push({ role: h.role, content: masker.maskText(h.content) });
+    });
+
+    let userPrompt = masker.maskText(text || '请识别整理照片中的信息并生成工作台确认入库卡片。');
+    if (imgTranscribed) {
+      userPrompt += '\n\n【照片识别出的文字内容】\n' + masker.maskText(imgTranscribed);
+    }
+
+    let rawReply = '';
+    if (imgs.length > 0 && !twoStage) {
+      const mm = [{ type: 'text', text: userPrompt }];
+      imgs.forEach(u => mm.push({ type: 'image_url', image_url: { url: u } }));
+      apiMsgs.push({ role: 'user', content: mm });
+      rawReply = await callMobileLlmRaw(vcfg.base_url, vcfg.api_key, {
+        model: vcfg.model, messages: apiMsgs, temperature: 0.35, max_tokens: 2200
+      });
+    } else {
+      apiMsgs.push({ role: 'user', content: userPrompt });
+      rawReply = await callMobileLlmRaw(aiCfg.base_url, aiCfg.api_key, {
+        model: aiCfg.model, messages: apiMsgs, temperature: 0.35, max_tokens: 2200
+      });
+    }
+
+    const parsed = extractJsonBlockMobile(rawReply);
+    const replyText = masker.unmaskText((parsed && parsed.reply) ? parsed.reply : rawReply);
+    const unmaskedActs = masker.unmaskObj((parsed && Array.isArray(parsed.actions)) ? parsed.actions : []);
+    const enriched = enrichMobileActions(unmaskedActs, matched);
+
+    sess.messages.push({
+      id: 'm_' + uid(),
+      role: 'assistant',
+      content: replyText || '已整理完成，请核对下方卡片后点击确认入库。',
+      images: [],
+      actions: enriched,
+      masked_notice: masker.summaryNotice()
+    });
+    sess.updated_at = nowStr();
+  } catch (e) {
+    sess.messages.push({
+      id: 'm_' + uid(),
+      role: 'assistant',
+      content: '处理未完成：' + (e && e.message ? e.message : '请求失败'),
+      images: [],
+      actions: [],
+      masked_notice: ''
+    });
+  } finally {
+    aiSending = false;
+    saveAiSessions();
+    render();
+    scrollAiBottom();
+  }
+}
+
+function findAiCard(msgId, cardId) {
+  const sess = getCurrentAiSession();
+  if (!sess) return null;
+  const msg = (sess.messages || []).find(m => m.id === msgId);
+  if (!msg) return null;
+  return (msg.actions || []).find(c => c.action_id === cardId) || null;
+}
+
+function aiEditCard(msgId, cardId, field, value) {
+  const card = findAiCard(msgId, cardId);
+  if (!card) return;
+  card.data[field] = value;
+  if (field === 'student_no') {
+    const stu = state.students.find(s => s.student_no === value);
+    if (stu) card.data.student_name = stu.name;
+  }
+  saveAiSessions();
+}
+
+function aiPickCandidate(msgId, cardId, sno, name) {
+  const card = findAiCard(msgId, cardId);
+  if (!card) return;
+  card.data.student_no = sno;
+  card.data.student_name = name;
+  saveAiSessions();
+  render();
+}
+
+function aiDismissCard(msgId, cardId) {
+  const card = findAiCard(msgId, cardId);
+  if (!card) return;
+  card.status = 'dismissed';
+  saveAiSessions();
+  render();
+}
+
+function aiConfirmCard(msgId, cardId) {
+  const card = findAiCard(msgId, cardId);
+  if (!card || card.status !== 'pending') return;
+  const d = card.data || {};
+  const ts = nowStr();
+
+  if (card.type === 'create_talk') {
+    const sno = String(d.student_no || '').trim();
+    const stu = state.students.find(s => s.student_no === sno);
+    if (!stu) { showToast('请先在卡片下拉框中选择具体在籍学生'); return; }
+    const topic = String(d.topic || '').trim();
+    if (!topic) { showToast('请填写谈话主题'); return; }
+    const talkDate = String(d.talk_date || todayStr()).trim();
+    const risk = AI_VALID_RISKS.has(d.risk_level) ? d.risk_level : 'normal';
+    const nextDate = String(d.next_talk_date || '').trim() || calcNextTalkDate(talkDate, risk);
+    state.talks.unshift({
+      sync_uid: uid(),
+      student_no: stu.student_no,
+      student_name: stu.name,
+      class_name: stu.class_name || '',
+      talk_date: talkDate,
+      method: AI_VALID_METHODS.has(d.method) ? d.method : '面谈',
+      topic,
+      content: String(d.content || '').trim(),
+      follow_up: String(d.follow_up || '').trim(),
+      risk_level: risk,
+      next_talk_date: nextDate,
+      created_at: ts,
+      updated_at: ts
+    });
+    syncStudentRiskFromTalks(stu.student_no, ts);
+    saveState(true);
+    card.status = 'confirmed';
+    card.result_summary = `已为「${stu.name}」新建谈心谈话记录（同步回电脑时自动合并）`;
+  } else if (card.type === 'create_reminder') {
+    const title = String(d.title || '').trim();
+    if (!title) { showToast('请填写待办标题'); return; }
+    state.reminders.unshift({
+      sync_uid: uid(),
+      title,
+      content: String(d.content || '').trim(),
+      remind_at: String(d.remind_at || `${todayStr()} 09:00`).trim(),
+      repeat_type: ['once', 'daily', 'weekly', 'monthly'].includes(d.repeat_type) ? d.repeat_type : 'once',
+      priority: ['low', 'normal', 'high'].includes(d.priority) ? d.priority : 'normal',
+      is_done: 0,
+      created_at: ts,
+      updated_at: ts
+    });
+    saveState(true);
+    card.status = 'confirmed';
+    card.result_summary = `已新建待办提醒「${title}」`;
+  } else if (card.type === 'upsert_student') {
+    const sno = String(d.student_no || '').trim();
+    const name = String(d.name || '').trim();
+    let existing = sno ? state.students.find(s => s.student_no === sno) : null;
+    if (!existing && name) {
+      const hits = state.students.filter(s => s.name === name);
+      if (hits.length === 1) existing = hits[0];
+    }
+    if (existing) {
+      const patch = { updated_at: ts };
+      ['name', 'class_name', 'dorm', 'phone', 'risk_level'].forEach(k => {
+        if (d[k] && String(d[k]).trim()) patch[k] = String(d[k]).trim();
+      });
+      const noteAdd = String(d.notes || '').trim();
+      if (noteAdd && !(existing.notes || '').includes(noteAdd)) {
+        patch.notes = existing.notes ? `${existing.notes}\n${noteAdd}` : noteAdd;
+      }
+      Object.assign(existing, patch);
+      saveState(true);
+      card.status = 'confirmed';
+      card.result_summary = `已更新学生「${existing.name}」档案`;
+    } else {
+      if (!sno || !name) { showToast('新增学生请填写学号和姓名'); return; }
+      clearStudentTombstone(sno);
+      state.students.unshift({
+        student_no: sno, name,
+        gender: '', grade: '', major: '',
+        class_name: String(d.class_name || '').trim(),
+        dorm: String(d.dorm || '').trim(),
+        phone: String(d.phone || '').trim(),
+        hometown: '', political_status: '', parent_name: '', parent_phone: '',
+        hobbies: '', specialties: '',
+        risk_level: AI_VALID_RISKS.has(d.risk_level) ? d.risk_level : 'normal',
+        special_tags: '',
+        notes: String(d.notes || '').trim(),
+        updated_at: ts
+      });
+      saveState(true);
+      card.status = 'confirmed';
+      card.result_summary = `已新增学生「${name}（${sno}）」`;
+    }
+  }
+  saveAiSessions();
+  showToast(card.result_summary || '已写入本地工作台');
+  render();
+}
+
+function openAiHistoryModal() {
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-mask" onclick="if(event.target===this)closeModal()">
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <h3 class="modal-title">近期 AI 对话</h3>
+          <button class="close-x" onclick="closeModal()">×</button>
+        </div>
+        <button class="btn btn-primary btn-block" style="margin-bottom:12px" onclick="closeModal();aiStartNewChat()">+ 开启新对话</button>
+        ${aiSessions.length === 0 ? '<div class="empty">暂无历史对话</div>' : aiSessions.map(s => `
+          <div class="row-item" style="align-items:center">
+            <div style="flex:1;min-width:0" onclick="aiCurrentSessionId='${jsStr(s.id)}';closeModal();render();scrollAiBottom()">
+              <div style="font-weight:${s.id===aiCurrentSessionId?'600':'500'};color:${s.id===aiCurrentSessionId?'var(--primary)':'var(--text-1)'};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(s.title || '新对话')}</div>
+              <div style="font-size:11.5px;color:var(--text-3)">${esc(s.updated_at || '')} · ${(s.messages||[]).length} 条</div>
+            </div>
+            <button class="link-btn" style="color:var(--danger);font-size:12px" onclick="aiDeleteSession('${jsStr(s.id)}')">删除</button>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function aiDeleteSession(sid) {
+  aiSessions = aiSessions.filter(s => s.id !== sid);
+  if (aiCurrentSessionId === sid) aiCurrentSessionId = aiSessions.length ? aiSessions[0].id : '';
+  saveAiSessions();
+  openAiHistoryModal();
+  if (activeTab === 'ai') render();
+}
+
+function openAiConfigModal() {
+  const mainOpts = Object.keys(AI_MAIN_PRESETS).map(k =>
+    `<option value="${k}" ${aiCfg.provider===k?'selected':''}>${esc(AI_MAIN_PRESETS[k].name)}</option>`
+  ).join('');
+  const visOpts = Object.keys(AI_VISION_PRESETS).map(k =>
+    `<option value="${k}" ${aiCfg.vision_provider===k?'selected':''}>${esc(AI_VISION_PRESETS[k].name)}</option>`
+  ).join('');
+  const showVisFields = aiCfg.vision_provider && aiCfg.vision_provider !== 'same';
+
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-mask" onclick="if(event.target===this)closeModal()">
+      <div class="modal-sheet">
+        <div class="modal-head"><h3 class="modal-title">AI 助手模型与隐私配置</h3><button class="close-x" onclick="closeModal()">×</button></div>
+        <div style="font-size:12px;color:var(--primary);background:var(--primary-soft);padding:9px 11px;border-radius:8px;margin-bottom:12px">
+          API Key 仅保存在本机隐私目录，绝不打入 .wbpkg 同步包。默认开启本地脱敏保护。
+        </div>
+        <div class="field"><label>主对话服务商</label>
+          <select id="cfgAiProv" class="select" onchange="aiOnMainProvChange(this.value)">${mainOpts}</select>
+        </div>
+        <div class="field"><label>API Base URL</label><input id="cfgAiUrl" class="input" value="${esc(aiCfg.base_url)}" /></div>
+        <div class="field"><label>模型名称</label><input id="cfgAiModel" class="input" value="${esc(aiCfg.model)}" /></div>
+        <div class="field"><label>API Key</label><input id="cfgAiKey" type="password" class="input" placeholder="输入 API Key（如 sk-...）" value="${esc(aiCfg.api_key)}" /></div>
+        <div class="field" style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:var(--bg-soft);border-radius:8px">
+          <span style="font-size:13px;font-weight:500">本地自动脱敏（推荐开启）</span>
+          <input id="cfgAiMask" type="checkbox" ${aiCfg.privacy_mask ? 'checked' : ''} style="width:18px;height:18px" />
+        </div>
+        <div class="field"><label>照片识别模型（传图时使用）</label>
+          <select id="cfgVisProv" class="select" onchange="aiOnVisProvChange(this.value)">${visOpts}</select>
+        </div>
+        <div id="cfgVisWrap" style="display:${showVisFields ? 'block' : 'none'}">
+          <div class="field"><label>视觉 Base URL</label><input id="cfgVisUrl" class="input" value="${esc(aiCfg.vision_base_url)}" /></div>
+          <div class="field"><label>视觉模型名称</label><input id="cfgVisModel" class="input" value="${esc(aiCfg.vision_model)}" /></div>
+          <div class="field"><label>视觉 API Key（留空复用主 Key）</label><input id="cfgVisKey" type="password" class="input" value="${esc(aiCfg.vision_api_key)}" /></div>
+        </div>
+        <div class="btn-row" style="margin-top:12px">
+          <button class="btn" style="flex:1" onclick="testMobileAiConfig()">测试连接</button>
+          <button class="btn btn-primary" style="flex:1" onclick="saveMobileAiConfigForm()">保存配置</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function aiOnMainProvChange(prov) {
+  const p = AI_MAIN_PRESETS[prov];
+  if (!p) return;
+  document.getElementById('cfgAiUrl').value = p.base_url;
+  document.getElementById('cfgAiModel').value = p.model;
+}
+
+function aiOnVisProvChange(prov) {
+  const p = AI_VISION_PRESETS[prov];
+  document.getElementById('cfgVisWrap').style.display = prov === 'same' ? 'none' : 'block';
+  if (p && prov !== 'same') {
+    document.getElementById('cfgVisUrl').value = p.base_url;
+    document.getElementById('cfgVisModel').value = p.model;
+  }
+}
+
+function collectAiCfgFromModal() {
+  return {
+    provider: document.getElementById('cfgAiProv').value,
+    base_url: document.getElementById('cfgAiUrl').value.trim(),
+    model: document.getElementById('cfgAiModel').value.trim(),
+    api_key: document.getElementById('cfgAiKey').value.trim(),
+    privacy_mask: !!document.getElementById('cfgAiMask').checked,
+    vision_provider: document.getElementById('cfgVisProv').value,
+    vision_base_url: document.getElementById('cfgVisUrl').value.trim(),
+    vision_model: document.getElementById('cfgVisModel').value.trim(),
+    vision_api_key: document.getElementById('cfgVisKey').value.trim()
+  };
+}
+
+function saveMobileAiConfigForm() {
+  aiCfg = collectAiCfgFromModal();
+  saveAiCfg();
+  closeModal();
+  showToast('AI 助手配置已保存');
+  if (activeTab === 'ai') render();
+}
+
+async function testMobileAiConfig() {
+  const tmp = collectAiCfgFromModal();
+  if (!tmp.api_key && !isLocalAiUrl(tmp.base_url)) { showToast('请先输入 API Key'); return; }
+  showToast('正在测试大模型连接...');
+  try {
+    const reply = await callMobileLlmRaw(tmp.base_url, tmp.api_key, {
+      model: tmp.model,
+      messages: [{ role: 'user', content: '请回复“连接成功”四个字。' }],
+      temperature: 0.1,
+      max_tokens: 24
+    });
+    showToast('连接成功：' + reply.slice(0, 20));
+  } catch (e) {
+    showToast(e.message || '连接失败');
+  }
+}
 
 // 初始化
 applyTheme(state.meta.theme);

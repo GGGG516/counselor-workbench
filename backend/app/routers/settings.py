@@ -4,7 +4,13 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from app.database import db_session
-from app.services.ai_client import AI_PRESETS, chat_completion, get_ai_config
+from app.services.ai_client import (
+    AI_PRESETS,
+    VISION_PRESETS,
+    chat_completion,
+    get_ai_config,
+    get_vision_config,
+)
 from app.services.scheduler import reschedule_daily_job
 
 router = APIRouter(prefix="/api/settings", tags=["settings"])
@@ -18,6 +24,7 @@ class TestAIPayload(BaseModel):
     base_url: Optional[str] = None
     api_key: Optional[str] = None
     model: Optional[str] = None
+    target: Optional[str] = "main"
 
 
 PROTECTED_KEYS = {
@@ -39,7 +46,13 @@ def get_settings():
     data["has_ai_key"] = bool(key.strip())
     # 不明文回传完整 API Key
     data["ai_api_key"] = ""
-    return {"data": data, "presets": AI_PRESETS}
+    vkey = data.get("ai_vision_api_key", "")
+    data["ai_vision_api_key_masked"] = (
+        f"{vkey[:4]}****{vkey[-4:]}" if len(vkey) > 8 else ("****" if vkey else "")
+    )
+    data["has_vision_key"] = bool(vkey.strip())
+    data["ai_vision_api_key"] = ""
+    return {"data": data, "presets": AI_PRESETS, "vision_presets": VISION_PRESETS}
 
 
 @router.put("")
@@ -49,8 +62,8 @@ def update_settings(payload: SettingsUpdate):
         for k, v in payload.values.items():
             if k in PROTECTED_KEYS:
                 continue
-            # 如果前端传回空字符串给 ai_api_key 且不是显式清空，忽略覆盖
-            if k == "ai_api_key" and v == "__KEEP__":
+            # 如果前端传回 __KEEP__，保持原 API Key 不变
+            if k in ("ai_api_key", "ai_vision_api_key") and v == "__KEEP__":
                 continue
             if k == "daily_push_time":
                 need_reschedule = True
@@ -70,8 +83,9 @@ def update_settings(payload: SettingsUpdate):
 @router.post("/test-ai")
 def test_ai_connection(payload: TestAIPayload):
     override = None
-    if payload.api_key or payload.base_url or payload.model:
-        saved = get_ai_config()
+    is_vision = (payload.target or "main") == "vision"
+    if is_vision or payload.api_key or payload.base_url or payload.model:
+        saved = get_vision_config() if is_vision else get_ai_config()
         override = {
             "base_url": (payload.base_url or "").strip() or saved["base_url"],
             "api_key": (payload.api_key or "").strip() or saved["api_key"],

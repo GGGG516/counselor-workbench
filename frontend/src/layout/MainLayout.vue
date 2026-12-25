@@ -185,12 +185,34 @@
       <main class="content-body">
         <router-view :key="viewRefreshKey" />
       </main>
+
+      <!-- 电脑端常驻底部极简状态栏（含 AI 助手快捷唤起） -->
+      <footer class="desktop-statusbar desktop-only" aria-label="底部状态栏">
+        <div class="sb-left">
+          <span class="sb-dot"></span>
+          <span>数据仅存本地</span>
+          <span class="sb-sep">·</span>
+          <span>{{ teacherName }}的辅导员工作台</span>
+        </div>
+        <button
+          class="sb-ai-btn"
+          @click="aiDrawerVisible = true"
+          title="打开 AI 信息处理助手 (Ctrl + K)"
+        >
+          <span class="sb-ai-mark">AI</span>
+          <span>AI 助手 · 对话或传图快速记谈话</span>
+          <kbd class="sb-kbd">Ctrl K</kbd>
+        </button>
+      </footer>
     </div>
+
+    <!-- 仿 DeepSeek 极简 AI 助手抽屉 -->
+    <AiAssistantDrawer v-model="aiDrawerVisible" @mutated="onSyncMerged" />
 
     <!-- 手机离线加密同步弹窗 -->
     <SyncDialog v-model="syncDialogVisible" @merged="onSyncMerged" />
 
-    <!-- 手机端底部 5 栏导航（仅在 <= 768px 显示） -->
+    <!-- 手机端底部 5 栏导航（AI 助手居中主位，仅在 <= 768px 显示） -->
     <nav class="mobile-tabbar mobile-only" aria-label="手机底部导航">
       <router-link to="/" class="tab-item" :class="{ active: route.path === '/' }">
         <el-icon :size="20"><Odometer /></el-icon>
@@ -200,17 +222,13 @@
         <el-icon :size="20"><User /></el-icon>
         <span>学生</span>
       </router-link>
+      <button class="tab-item tab-btn tab-ai-center" :class="{ active: aiDrawerVisible }" @click="aiDrawerVisible = true">
+        <span class="tab-ai-pill">AI</span>
+        <span>AI 助手</span>
+      </button>
       <router-link to="/talks" class="tab-item" :class="{ active: route.path === '/talks' }">
         <el-icon :size="20"><ChatDotRound /></el-icon>
         <span>谈话</span>
-      </router-link>
-      <router-link
-        to="/archive/01-常规工作材料归档"
-        class="tab-item"
-        :class="{ active: route.path.startsWith('/archive') }"
-      >
-        <el-icon :size="20"><FolderOpened /></el-icon>
-        <span>归档</span>
       </router-link>
       <button class="tab-item tab-btn" :class="{ active: moreDrawerVisible }" @click="moreDrawerVisible = true">
         <el-icon :size="20"><Menu /></el-icon>
@@ -265,12 +283,14 @@ import { useTheme } from '@/composables/useTheme'
 import { usePrivacyLock } from '@/composables/usePrivacyLock'
 import { remindersApi, updatesApi } from '@/api'
 import SyncDialog from '@/components/SyncDialog.vue'
+import AiAssistantDrawer from '@/components/AiAssistantDrawer.vue'
 
 const route = useRoute()
 const router = useRouter()
 const isCollapsed = ref(false)
 const moreDrawerVisible = ref(false)
 const syncDialogVisible = ref(false)
+const aiDrawerVisible = ref(false)
 const themePopoverVisible = ref(false)
 const viewRefreshKey = ref(0)
 const availableVersion = ref('')
@@ -295,8 +315,14 @@ function chooseTheme(id) {
 }
 
 function onWindowKeydown(e) {
-  if (e.key === 'Escape' && themePopoverVisible.value) {
-    themePopoverVisible.value = false
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault()
+    aiDrawerVisible.value = !aiDrawerVisible.value
+    return
+  }
+  if (e.key === 'Escape') {
+    if (themePopoverVisible.value) themePopoverVisible.value = false
+    if (aiDrawerVisible.value) aiDrawerVisible.value = false
   }
 }
 
@@ -762,6 +788,96 @@ const mobileMoreTools = [
   flex: 1;
   overflow-y: auto;
   padding: 24px 28px 32px;
+}
+
+.desktop-statusbar {
+  height: 42px;
+  padding: 0 24px;
+  border-top: 1px solid var(--wb-border);
+  background: var(--wb-bg-card);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.sb-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--wb-text-muted);
+}
+
+.sb-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--wb-semantic-ok);
+}
+
+.sb-sep {
+  color: var(--wb-border-strong);
+}
+
+.sb-ai-btn {
+  height: 30px;
+  padding: 0 10px 0 6px;
+  border-radius: 99px;
+  border: 1px solid var(--wb-border-strong);
+  background: var(--wb-bg-soft);
+  color: var(--wb-text-primary);
+  font-size: 12.5px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: border-color var(--wb-dur-fast) var(--wb-ease),
+              background-color var(--wb-dur-fast) var(--wb-ease),
+              color var(--wb-dur-fast) var(--wb-ease);
+}
+
+.sb-ai-btn:hover {
+  border-color: var(--wb-primary);
+  background: var(--wb-primary-soft);
+  color: var(--wb-primary);
+}
+
+.sb-ai-mark {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--wb-primary);
+  color: #FFFFFF;
+  font-size: 10px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sb-kbd {
+  font-family: var(--wb-font-mono);
+  font-size: 10.5px;
+  padding: 1px 5px;
+  border-radius: 5px;
+  border: 1px solid var(--wb-border-strong);
+  background: var(--wb-bg-card);
+  color: var(--wb-text-muted);
+}
+
+.tab-ai-pill {
+  width: 28px;
+  height: 20px;
+  border-radius: 99px;
+  background: var(--wb-primary);
+  color: #FFFFFF;
+  font-size: 10.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 /* ==================== 手机竖屏专属适配 (<= 768px) ==================== */

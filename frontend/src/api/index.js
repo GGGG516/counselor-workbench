@@ -204,4 +204,14 @@ export const updatesApi = {
   health: () => api.get('/health', { timeout: 2500 }).then((r) => r.data)
 }
 
+export const assistantApi = {
+  status: () => api.get('/assistant/status').then((r) => r.data),
+  sessions: () => api.get('/assistant/sessions').then((r) => r.data),
+  messages: (sessionId) => api.get(`/assistant/sessions/${sessionId}/messages`).then((r) => r.data),
+  deleteSession: (sessionId) => api.delete(`/assistant/sessions/${sessionId}`).then((r) => r.data),
+  chat: (payload) => api.post('/assistant/chat', payload, { timeout: 120000 }).then((r) => r.data),
+  confirmAction: (payload) => api.post('/assistant/actions/confirm', payload).then((r) => r.data),
+  dismissAction: (payload) => api.post('/assistant/actions/dismiss', payload).then((r) => r.data)
+}
+
 export default api
