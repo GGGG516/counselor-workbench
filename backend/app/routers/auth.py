@@ -38,7 +38,7 @@ def get_auth_status(request: Request):
         "hint": cfg.get("privacy_password_hint", "") if enabled else "",
         "auto_lock_minutes": int(cfg.get("privacy_auto_lock_minutes") or 15),
         "teacher_name": cfg.get("teacher_name", "韩老师"),
-        "theme": cfg.get("theme", "academic-blue"),
+        "theme": cfg.get("theme", "apple-light"),
     }
 
 

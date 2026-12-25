@@ -1,5 +1,22 @@
 <template>
-  <div class="archive-page">
+  <div class="archive-shell">
+    <!-- 顶栏 01–07 归档目录快捷切换条 -->
+    <nav class="cat-strip wb-card" aria-label="归档目录快捷切换">
+      <button
+        v-for="cat in archiveCategories"
+        :key="cat.key"
+        type="button"
+        class="cat-pill"
+        :class="{ active: activeCategory === cat.key }"
+        @click="switchCategory(cat.key)"
+      >
+        <span class="cat-code tabular-nums">{{ cat.code }}</span>
+        <span class="cat-label">{{ cat.label }}</span>
+        <span v-if="cat.localOnly" class="cat-lock-dot" title="含仅本地存储敏感目录"></span>
+      </button>
+    </nav>
+
+    <div class="archive-page">
     <!-- 左侧子目录树面板 -->
     <aside class="tree-panel wb-card">
       <div class="tree-header">
@@ -187,7 +204,7 @@
           @row-dblclick="handleRowDblClick"
           row-class-name="file-row"
         >
-          <el-table-column label="名称" min-width="180">
+          <el-table-column label="名称" min-width="140">
             <template #default="{ row }">
               <div class="name-cell">
                 <el-icon class="file-icon" :style="{ color: getFileColor(row) }" :size="18">
@@ -225,7 +242,7 @@
             </template>
           </el-table-column>
 
-          <el-table-column label="操作" width="215" fixed="right">
+          <el-table-column label="操作" width="186" fixed="right">
             <template #default="{ row }">
               <el-button link type="primary" size="small" @click="openRow(row)">
                 {{ row.is_dir ? '进入' : '打开' }}
@@ -273,16 +290,33 @@
         <div>松开鼠标，立即上传到「{{ currentPath || '归档资料' }}」</div>
       </div>
     </section>
+    </div>
   </div>
 </template>
 
 <script setup>
 import { ref, computed, watch, onMounted } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { archiveApi } from '@/api'
 
 const route = useRoute()
+const router = useRouter()
+
+const archiveCategories = [
+  { code: '01', key: '01-常规工作材料归档', label: '常规材料', localOnly: true },
+  { code: '02', key: '02-素质能力与学习晋升', label: '素质晋升' },
+  { code: '03', key: '03-数据分析', label: '数据分析', localOnly: true },
+  { code: '04', key: '04-小红书运营', label: '小红书' },
+  { code: '05', key: '05-内容创作', label: '公众号' },
+  { code: '06', key: '06-教学辅助', label: '教学辅助' },
+  { code: '07', key: '07-模板库', label: '模板库' }
+]
+
+function switchCategory(key) {
+  if (activeCategory.value === key) return
+  router.push('/archive/' + encodeURIComponent(key))
+}
 
 const loading = ref(false)
 const treeNodes = ref([])
@@ -553,14 +587,12 @@ function getFileIcon(row) {
 }
 
 function getFileColor(row) {
-  if (row.is_dir) return row.local_only ? '#C96A2B' : 'var(--wb-primary)'
+  if (row.is_dir) return row.local_only ? 'var(--wb-text-primary)' : 'var(--wb-text-secondary)'
   const ext = row.ext
-  if (['doc', 'docx'].includes(ext)) return '#2B5B9E'
-  if (['xls', 'xlsx', 'csv'].includes(ext)) return '#237A4B'
-  if (['ppt', 'pptx'].includes(ext)) return '#C85A32'
-  if (ext === 'pdf') return '#C43B3B'
-  if (['png', 'jpg', 'jpeg', 'gif', 'webp'].includes(ext)) return '#7A52A8'
-  return 'var(--wb-text-secondary)'
+  if (['doc', 'docx', 'xls', 'xlsx', 'csv', 'ppt', 'pptx', 'pdf'].includes(ext)) {
+    return 'var(--wb-text-primary)'
+  }
+  return 'var(--wb-text-muted)'
 }
 
 async function initCategory() {
@@ -578,19 +610,85 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.archive-page {
+.archive-shell {
   display: flex;
-  gap: 18px;
-  height: calc(100vh - 112px);
+  flex-direction: column;
+  gap: 12px;
+  height: calc(100vh - 148px);
   min-height: 520px;
 }
 
+.cat-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px 8px;
+  flex-shrink: 0;
+}
+
+.cat-pill {
+  height: 29px;
+  padding: 0 9px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--wb-text-secondary);
+  font-size: 12.5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color var(--wb-dur-fast) var(--wb-ease),
+              border-color var(--wb-dur-fast) var(--wb-ease),
+              color var(--wb-dur-fast) var(--wb-ease);
+}
+
+.cat-pill:hover {
+  background: var(--wb-bg-soft);
+  color: var(--wb-text-primary);
+}
+
+.cat-pill.active {
+  background: var(--wb-primary-soft);
+  border-color: var(--wb-primary);
+  color: var(--wb-primary);
+  font-weight: 500;
+}
+
+.cat-code {
+  font-family: var(--wb-font-mono);
+  font-size: 11px;
+  color: var(--wb-text-muted);
+}
+
+.cat-pill.active .cat-code {
+  color: var(--wb-primary);
+}
+
+.cat-lock-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--wb-semantic-warn);
+  opacity: 0.78;
+}
+
+.archive-page {
+  display: flex;
+  gap: 16px;
+  flex: 1;
+  min-height: 0;
+}
+
 .tree-panel {
-  width: 232px;
+  width: 204px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  padding: 16px 14px;
+  padding: 14px 12px;
   overflow: hidden;
 }
 
@@ -686,7 +784,7 @@ onMounted(() => {
 }
 
 .lock-color {
-  color: #C96A2B;
+  color: var(--wb-text-primary);
 }
 
 .node-name {
@@ -777,9 +875,9 @@ onMounted(() => {
   margin-top: 12px;
   padding: 10px 14px;
   border-radius: 10px;
-  background: #FFF6ED;
-  border: 1px solid #F2CFAF;
-  color: #9A4B1A;
+  background: var(--wb-bg-soft);
+  border: 1px solid var(--wb-border-strong);
+  color: var(--wb-text-primary);
   font-size: 12.5px;
   display: flex;
   align-items: center;
@@ -882,9 +980,10 @@ onMounted(() => {
 .drag-overlay {
   position: absolute;
   inset: 12px;
-  border-radius: 12px;
+  border-radius: 14px;
   border: 2px dashed var(--wb-primary);
-  background: rgba(255, 255, 255, 0.92);
+  background: var(--wb-bg-overlay);
+  backdrop-filter: blur(14px);
   color: var(--wb-primary);
   display: flex;
   flex-direction: column;
@@ -898,6 +997,11 @@ onMounted(() => {
 }
 
 @media (max-width: 768px) {
+  .archive-shell {
+    height: auto;
+    min-height: 0;
+  }
+
   .archive-page {
     flex-direction: column;
     height: auto;

@@ -19,41 +19,29 @@
         </div>
 
         <div class="nav-group">
-          <div v-if="!isCollapsed" class="nav-group-label">工作资料归档</div>
-          <router-link
-            v-for="item in archiveNav"
-            :key="item.path"
-            :to="item.path"
-            class="nav-item"
-            :class="{ active: route.path === item.path }"
-          >
-            <span class="nav-index tabular-nums">{{ item.code }}</span>
-            <span v-if="!isCollapsed" class="nav-label">{{ item.label }}</span>
-            <span
-              v-if="!isCollapsed && item.localOnly"
-              class="local-dot"
-              title="含仅本地存储敏感目录"
-            ></span>
-          </router-link>
-        </div>
-
-        <div class="nav-group">
-          <div v-if="!isCollapsed" class="nav-group-label">带班学生数据</div>
+          <div v-if="!isCollapsed" class="nav-group-label">带班学生台账</div>
           <router-link
             v-for="item in studentNav"
             :key="item.path"
             :to="item.path"
             class="nav-item"
-            :class="{ active: route.path === item.path, muted: item.reserved }"
+            :class="{ active: route.path === item.path }"
           >
             <span class="nav-icon"><el-icon :size="16"><component :is="item.icon" /></el-icon></span>
             <span v-if="!isCollapsed" class="nav-label">{{ item.label }}</span>
-            <span v-if="!isCollapsed && item.reserved" class="nav-meta">预留</span>
+            <span
+              v-if="!isCollapsed && item.badgeKey === 'due_talk' && badges.due_talk_count > 0"
+              class="nav-badge tabular-nums"
+              :class="{ danger: badges.overdue_talk_count > 0 }"
+              :title="badges.overdue_talk_count > 0 ? `含 ${badges.overdue_talk_count} 人逾期复谈` : '待复谈重点学生'"
+            >
+              {{ badges.due_talk_count > 99 ? '99+' : badges.due_talk_count }}
+            </span>
           </router-link>
         </div>
 
         <div class="nav-group">
-          <div v-if="!isCollapsed" class="nav-group-label">工具与成长</div>
+          <div v-if="!isCollapsed" class="nav-group-label">日常工具与成长</div>
           <router-link
             v-for="item in toolNav"
             :key="item.path"
@@ -63,11 +51,72 @@
           >
             <span class="nav-icon"><el-icon :size="16"><component :is="item.icon" /></el-icon></span>
             <span v-if="!isCollapsed" class="nav-label">{{ item.label }}</span>
+            <span
+              v-if="!isCollapsed && item.badgeKey === 'reminders' && badges.pending_reminders > 0"
+              class="nav-badge tabular-nums"
+              title="待办提醒条数"
+            >
+              {{ badges.pending_reminders > 99 ? '99+' : badges.pending_reminders }}
+            </span>
           </router-link>
+        </div>
+
+        <div class="nav-group">
+          <template v-if="isCollapsed">
+            <router-link
+              to="/archive/01-常规工作材料归档"
+              class="nav-item"
+              :class="{ active: isArchiveRoute }"
+              title="01–07 工作资料归档"
+            >
+              <span class="nav-icon"><el-icon :size="16"><FolderOpened /></el-icon></span>
+            </router-link>
+          </template>
+          <template v-else>
+            <button
+              type="button"
+              class="nav-group-toggle"
+              :class="{ active: isArchiveRoute }"
+              @click="toggleArchiveExpanded"
+              :aria-expanded="archiveExpanded"
+            >
+              <span class="nav-group-toggle-left">
+                <el-icon :size="14"><FolderOpened /></el-icon>
+                <span>工作资料归档 (01–07)</span>
+              </span>
+              <el-icon :size="12" class="chevron-icon" :class="{ open: archiveExpanded }"><ArrowRight /></el-icon>
+            </button>
+            <div v-show="archiveExpanded" class="arc-collapse-body">
+              <router-link
+                v-for="item in archiveNav"
+                :key="item.path"
+                :to="item.path"
+                class="nav-item sub-arc-item"
+                :class="{ active: route.path === item.path }"
+              >
+                <span class="nav-index tabular-nums">{{ item.code }}</span>
+                <span class="nav-label">{{ item.label }}</span>
+                <span
+                  v-if="item.localOnly"
+                  class="local-dot"
+                  title="含仅本地存储敏感目录"
+                ></span>
+              </router-link>
+            </div>
+          </template>
         </div>
       </nav>
 
       <div class="sidebar-footer">
+        <router-link
+          to="/dorm-check"
+          class="nav-item muted footer-reserved"
+          :class="{ active: route.path === '/dorm-check' }"
+          title="预留功能模块"
+        >
+          <span class="nav-icon"><el-icon :size="16"><Location /></el-icon></span>
+          <span v-if="!isCollapsed" class="nav-label">定位查寝（预留）</span>
+        </router-link>
         <router-link to="/settings" class="nav-item" :class="{ active: route.path === '/settings' }">
           <span class="nav-icon"><el-icon :size="16"><Setting /></el-icon></span>
           <span v-if="!isCollapsed" class="nav-label">系统设置与备份</span>
@@ -110,7 +159,7 @@
           <button
             v-if="availableVersion"
             class="action-pill"
-            @click="router.push('/settings')"
+            @click="router.push('/settings?tab=updates')"
             :title="`发现新版本 v${availableVersion}，点击前往一键更新`"
           >
             <span class="mini-on-dot"></span>
@@ -138,47 +187,29 @@
             <span class="desktop-only">锁屏</span>
           </button>
 
-          <!-- 交互式风格切换按钮 -->
-          <el-popover
-            v-model:visible="themePopoverVisible"
-            placement="bottom-end"
-            :width="284"
-            trigger="click"
-          >
-            <template #reference>
-              <button class="theme-trigger">
-                <span class="theme-dot" :style="{ background: activeThemeObj.swatches[2] }"></span>
-                <span class="desktop-only">{{ activeThemeObj.name }}</span>
-                <el-icon :size="13"><ArrowDown /></el-icon>
-              </button>
-            </template>
-            <div class="theme-picker">
-              <div class="theme-picker-title">界面风格</div>
-              <div
-                v-for="t in themes"
-                :key="t.id"
-                class="theme-option"
-                :class="{ selected: currentTheme === t.id }"
-                @click="chooseTheme(t.id)"
-              >
-                <div class="theme-swatches">
-                  <span
-                    v-for="(c, idx) in t.swatches"
-                    :key="idx"
-                    class="swatch"
-                    :style="{ background: c }"
-                  ></span>
-                </div>
-                <div class="theme-info">
-                  <div class="theme-name">
-                    <span>{{ t.name }}</span>
-                    <span v-if="currentTheme === t.id" class="current-mark">使用中</span>
-                  </div>
-                  <div class="theme-desc">{{ t.desc }}</div>
-                </div>
-              </div>
-            </div>
-          </el-popover>
+          <!-- Apple 风格黑白双段胶囊切换器（一键秒切） -->
+          <div class="theme-segmented" role="group" aria-label="黑白主题切换">
+            <button
+              type="button"
+              class="seg-opt"
+              :class="{ active: currentTheme === 'apple-light' }"
+              @click="setTheme('apple-light')"
+              title="切换极简白"
+            >
+              <el-icon :size="13"><Sunny /></el-icon>
+              <span class="desktop-only">白</span>
+            </button>
+            <button
+              type="button"
+              class="seg-opt"
+              :class="{ active: currentTheme === 'apple-dark' }"
+              @click="setTheme('apple-dark')"
+              title="切换曜石黑"
+            >
+              <el-icon :size="13"><Moon /></el-icon>
+              <span class="desktop-only">黑</span>
+            </button>
+          </div>
         </div>
       </header>
 
@@ -276,28 +307,74 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElNotification } from 'element-plus'
 import { useTheme } from '@/composables/useTheme'
 import { usePrivacyLock } from '@/composables/usePrivacyLock'
-import { remindersApi, updatesApi } from '@/api'
+import { useAiAssistant } from '@/composables/useAiAssistant'
+import { useSyncDialog } from '@/composables/useSyncDialog'
+import { remindersApi, updatesApi, dashboardApi } from '@/api'
 import SyncDialog from '@/components/SyncDialog.vue'
 import AiAssistantDrawer from '@/components/AiAssistantDrawer.vue'
 
 const route = useRoute()
 const router = useRouter()
+const { aiDrawerVisible } = useAiAssistant()
+const { syncDialogVisible } = useSyncDialog()
 const isCollapsed = ref(false)
 const moreDrawerVisible = ref(false)
-const syncDialogVisible = ref(false)
-const aiDrawerVisible = ref(false)
-const themePopoverVisible = ref(false)
 const viewRefreshKey = ref(0)
 const availableVersion = ref('')
+const badges = ref({ due_talk_count: 0, overdue_talk_count: 0, pending_reminders: 0 })
+
+const isArchiveRoute = computed(() => route.path.startsWith('/archive'))
+
+function readSavedArcExpanded() {
+  try {
+    const v = localStorage.getItem('wb_arc_expanded')
+    if (v === '1') return true
+    if (v === '0') return false
+  } catch (e) {}
+  return false
+}
+
+const archiveExpanded = ref(readSavedArcExpanded() || isArchiveRoute.value)
+
+function toggleArchiveExpanded() {
+  archiveExpanded.value = !archiveExpanded.value
+  try {
+    localStorage.setItem('wb_arc_expanded', archiveExpanded.value ? '1' : '0')
+  } catch (e) {}
+}
+
+async function refreshBadges() {
+  try {
+    const res = await dashboardApi.get()
+    if (res?.stats) {
+      badges.value = {
+        due_talk_count: Number(res.stats.due_talk_count || 0),
+        overdue_talk_count: Number(res.stats.overdue_talk_count || 0),
+        pending_reminders: Number(res.stats.pending_reminders || 0)
+      }
+    }
+  } catch (e) {}
+}
 
 function onSyncMerged() {
   viewRefreshKey.value += 1
+  refreshBadges()
 }
+
+watch(
+  () => route.path,
+  (p) => {
+    if (p.startsWith('/archive')) {
+      archiveExpanded.value = true
+    }
+    refreshBadges()
+  }
+)
 
 let updateCheckTimer = null
 async function silentCheckUpdate() {
@@ -309,11 +386,6 @@ async function silentCheckUpdate() {
   } catch (e) {}
 }
 
-function chooseTheme(id) {
-  setTheme(id)
-  themePopoverVisible.value = false
-}
-
 function onWindowKeydown(e) {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
     e.preventDefault()
@@ -321,12 +393,11 @@ function onWindowKeydown(e) {
     return
   }
   if (e.key === 'Escape') {
-    if (themePopoverVisible.value) themePopoverVisible.value = false
     if (aiDrawerVisible.value) aiDrawerVisible.value = false
   }
 }
 
-const { currentTheme, teacherName, themes, setTheme } = useTheme()
+const { currentTheme, teacherName, setTheme } = useTheme()
 const { lockEnabled, lockNow } = usePrivacyLock()
 
 let notifyTimer = null
@@ -352,6 +423,7 @@ async function checkDueReminders() {
 
 onMounted(() => {
   checkDueReminders()
+  refreshBadges()
   notifyTimer = setInterval(checkDueReminders, 60000)
   window.addEventListener('keydown', onWindowKeydown)
   updateCheckTimer = setTimeout(silentCheckUpdate, 3500)
@@ -361,10 +433,6 @@ onBeforeUnmount(() => {
   if (notifyTimer) clearInterval(notifyTimer)
   if (updateCheckTimer) clearTimeout(updateCheckTimer)
   window.removeEventListener('keydown', onWindowKeydown)
-})
-
-const activeThemeObj = computed(() => {
-  return themes.find((t) => t.id === currentTheme.value) || themes[0]
 })
 
 const dynamicPageTitle = computed(() => {
@@ -391,17 +459,16 @@ const archiveNav = [
 
 const studentNav = [
   { path: '/students', label: '学生信息管理', icon: 'User' },
-  { path: '/talks', label: '谈心谈话记录', icon: 'ChatDotRound' },
-  { path: '/employment', label: '毕业就业统计', icon: 'DataLine' },
-  { path: '/dorm-check', label: '学生定位查寝', icon: 'Location', reserved: true }
+  { path: '/talks', label: '谈心谈话记录', icon: 'ChatDotRound', badgeKey: 'due_talk' },
+  { path: '/employment', label: '毕业就业统计', icon: 'DataLine' }
 ]
 
 const toolNav = [
-  { path: '/reminders', label: '提醒与日程', icon: 'Bell' },
-  { path: '/links', label: '常用链接入口', icon: 'Link' },
+  { path: '/reminders', label: '提醒与日程', icon: 'Bell', badgeKey: 'reminders' },
   { path: '/daily-news', label: '每日时政与思政', icon: 'Reading' },
-  { path: '/quiz', label: '素能大赛每日题库', icon: 'Notebook' },
-  { path: '/media', label: '小红书与公众号', icon: 'EditPen' }
+  { path: '/quiz', label: '素能大赛题库', icon: 'Notebook' },
+  { path: '/media', label: '小红书与公众号', icon: 'EditPen' },
+  { path: '/links', label: '常用链接入口', icon: 'Link' }
 ]
 
 const mobileMoreTools = [
@@ -431,6 +498,8 @@ const mobileMoreTools = [
   width: 256px;
   flex-shrink: 0;
   background: var(--wb-bg-sidebar);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
   border-right: 1px solid var(--wb-border);
   display: flex;
   flex-direction: column;
@@ -453,9 +522,9 @@ const mobileMoreTools = [
 .brand-mark {
   width: 32px;
   height: 32px;
-  border-radius: 8px;
+  border-radius: 9px;
   background: var(--wb-primary);
-  color: #FFFFFF;
+  color: var(--wb-on-primary);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -581,9 +650,85 @@ const mobileMoreTools = [
   flex-shrink: 0;
 }
 
+.nav-badge {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 99px;
+  background: var(--wb-primary-soft);
+  color: var(--wb-primary);
+  font-size: 11px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.nav-badge.danger {
+  background: var(--wb-primary);
+  color: var(--wb-on-primary);
+}
+
+.nav-group-toggle {
+  width: 100%;
+  height: 30px;
+  padding: 0 10px 0 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--wb-text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  transition: background-color var(--wb-dur-fast) var(--wb-ease),
+              color var(--wb-dur-fast) var(--wb-ease);
+}
+
+.nav-group-toggle:hover,
+.nav-group-toggle.active {
+  background: var(--wb-bg-sidebar-hover);
+  color: var(--wb-text-primary);
+}
+
+.nav-group-toggle-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.chevron-icon {
+  transition: transform 0.16s var(--wb-ease);
+}
+
+.chevron-icon.open {
+  transform: rotate(90deg);
+}
+
+.arc-collapse-body {
+  margin-top: 4px;
+}
+
+.sub-arc-item {
+  height: 30px;
+  padding-left: 16px;
+  font-size: 13px;
+}
+
 .sidebar-footer {
-  padding: 12px;
+  padding: 10px 12px 12px;
   border-top: 1px solid var(--wb-border);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.footer-reserved {
+  font-size: 12.5px;
+  height: 30px;
 }
 
 .main-area {
@@ -600,7 +745,8 @@ const mobileMoreTools = [
   align-items: center;
   justify-content: space-between;
   background: var(--wb-bg-header);
-  backdrop-filter: blur(8px);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
   border-bottom: 1px solid var(--wb-border);
   flex-shrink: 0;
 }
@@ -679,9 +825,9 @@ const mobileMoreTools = [
 
 .action-pill {
   height: 32px;
-  padding: 0 12px;
-  border-radius: 8px;
-  border: 1px solid var(--wb-border-strong);
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid var(--wb-border);
   background: var(--wb-bg-card);
   color: var(--wb-text-primary);
   font-size: 13px;
@@ -696,93 +842,54 @@ const mobileMoreTools = [
 }
 
 .action-pill:hover {
-  border-color: var(--wb-primary);
-  color: var(--wb-primary);
-  background: var(--wb-primary-soft);
+  border-color: var(--wb-border-strong);
+  background: var(--wb-bg-soft);
 }
 
 .mini-on-dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--wb-semantic-ok);
+  background: var(--wb-primary);
 }
 
-.theme-trigger {
-  height: 32px;
-  padding: 0 12px;
-  border-radius: 8px;
-  border: 1px solid var(--wb-border-strong);
-  background: var(--wb-bg-card);
-  color: var(--wb-text-primary);
-  font-size: 13px;
+.theme-segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--wb-bg-soft);
+  border: 1px solid var(--wb-border);
+}
+
+.seg-opt {
+  height: 26px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--wb-text-muted);
+  font-size: 12px;
   font-weight: 500;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
   cursor: pointer;
+  transition: background-color var(--wb-dur-fast) var(--wb-ease),
+              color var(--wb-dur-fast) var(--wb-ease),
+              box-shadow var(--wb-dur-fast) var(--wb-ease);
 }
 
-.theme-trigger:hover {
-  border-color: var(--wb-primary);
+.seg-opt:hover {
+  color: var(--wb-text-primary);
 }
 
-.theme-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
+.seg-opt.active {
+  background: var(--wb-bg-card);
+  color: var(--wb-text-primary);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
 }
-
-.theme-picker-title {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--wb-text-muted);
-  margin-bottom: 8px;
-}
-
-.theme-option {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 10px;
-  border-radius: 8px;
-  border: 1px solid transparent;
-  cursor: pointer;
-}
-
-.theme-option:hover {
-  background: var(--wb-bg-soft);
-}
-
-.theme-option.selected {
-  border-color: var(--wb-primary);
-  background: var(--wb-primary-soft);
-}
-
-.theme-swatches {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 2px;
-  width: 32px;
-  height: 32px;
-  flex-shrink: 0;
-}
-
-.swatch {
-  border-radius: 4px;
-  border: 1px solid rgba(0, 0, 0, 0.08);
-}
-
-.theme-info { flex: 1; }
-.theme-name {
-  font-size: 13px;
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.current-mark { font-size: 11px; color: var(--wb-primary); }
-.theme-desc { font-size: 12px; color: var(--wb-text-muted); margin-top: 2px; }
 
 .content-body {
   flex: 1;
@@ -791,10 +898,12 @@ const mobileMoreTools = [
 }
 
 .desktop-statusbar {
-  height: 42px;
+  height: 44px;
   padding: 0 24px;
   border-top: 1px solid var(--wb-border);
-  background: var(--wb-bg-card);
+  background: var(--wb-bg-sidebar);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -849,7 +958,7 @@ const mobileMoreTools = [
   height: 20px;
   border-radius: 50%;
   background: var(--wb-primary);
-  color: #FFFFFF;
+  color: var(--wb-on-primary);
   font-size: 10px;
   font-weight: 600;
   display: inline-flex;
@@ -872,7 +981,7 @@ const mobileMoreTools = [
   height: 20px;
   border-radius: 99px;
   background: var(--wb-primary);
-  color: #FFFFFF;
+  color: var(--wb-on-primary);
   font-size: 10.5px;
   font-weight: 700;
   display: inline-flex;
@@ -902,9 +1011,9 @@ const mobileMoreTools = [
   .mobile-brand-mark {
     width: 28px;
     height: 28px;
-    border-radius: 7px;
+    border-radius: 8px;
     background: var(--wb-primary);
-    color: #fff;
+    color: var(--wb-on-primary);
     align-items: center;
     justify-content: center;
     font-size: 14px;
@@ -916,10 +1025,14 @@ const mobileMoreTools = [
     gap: 8px;
   }
 
-  .action-pill,
-  .theme-trigger {
+  .action-pill {
     height: 30px;
     padding: 0 9px;
+  }
+
+  .seg-opt {
+    height: 24px;
+    padding: 0 7px;
   }
 
   .content-body {

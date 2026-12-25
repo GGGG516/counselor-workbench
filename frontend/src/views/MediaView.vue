@@ -304,6 +304,16 @@ function renderChart() {
   if (chartInst) chartInst.dispose()
   chartInst = echarts.init(trendChartRef.value)
   const tr = stats.value.trend || []
+  const cs = getComputedStyle(document.documentElement)
+  const isDark = document.documentElement.getAttribute('data-theme') === 'apple-dark'
+  const primary = cs.getPropertyValue('--wb-primary').trim() || (isDark ? '#F5F5F7' : '#1D1D1F')
+  const cardBg = cs.getPropertyValue('--wb-bg-card').trim() || (isDark ? '#1C1C1E' : '#FFFFFF')
+  const textSub = cs.getPropertyValue('--wb-text-secondary').trim() || (isDark ? '#AEAEB2' : '#515154')
+  const textMuted = cs.getPropertyValue('--wb-text-muted').trim() || (isDark ? '#8E8E93' : '#86868B')
+  const line = cs.getPropertyValue('--wb-border').trim() || (isDark ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.08)')
+  const palette = isDark
+    ? ['#F5F5F7', '#AEAEB2', '#6E6E73']
+    : ['#1D1D1F', '#717176', '#AEAEB2']
   if (tr.length === 0) {
     chartInst.setOption({
       graphic: [{
@@ -312,22 +322,29 @@ function renderChart() {
         top: 'middle',
         style: {
           text: '暂无已发布内容的数据复盘，发布并录入数据后将自动生成趋势图',
-          fill: '#94A3B8',
+          fill: textMuted,
           fontSize: 13
         }
       }]
     })
   } else {
-    const primary = getComputedStyle(document.documentElement).getPropertyValue('--wb-primary').trim() || '#25578A'
     chartInst.setOption({
-      color: [primary, '#D69E2E', '#2F855A'],
-      tooltip: { trigger: 'axis' },
-      legend: { top: 4 },
+      color: palette,
+      tooltip: {
+        trigger: 'axis',
+        backgroundColor: cardBg,
+        borderColor: line,
+        borderWidth: 1,
+        textStyle: { color: primary, fontSize: 12 }
+      },
+      legend: { top: 4, textStyle: { color: textSub } },
       grid: { left: 20, right: 20, top: 48, bottom: 18, containLabel: true },
       xAxis: {
         type: 'category',
         data: tr.map((x) => x.label),
+        axisLine: { lineStyle: { color: line } },
         axisLabel: {
+          color: textSub,
           rotate: tr.length > 3 ? 20 : 0,
           fontSize: 11.5,
           interval: 0,
@@ -335,8 +352,8 @@ function renderChart() {
         }
       },
       yAxis: [
-        { type: 'value', name: '阅读/曝光', minInterval: 1 },
-        { type: 'value', name: '点赞/收藏', minInterval: 1, splitLine: { show: false } }
+        { type: 'value', name: '阅读/曝光', minInterval: 1, nameTextStyle: { color: textMuted }, splitLine: { lineStyle: { color: line } }, axisLabel: { color: textMuted } },
+        { type: 'value', name: '点赞/收藏', minInterval: 1, nameTextStyle: { color: textMuted }, splitLine: { show: false }, axisLabel: { color: textMuted } }
       ],
       series: [
         {

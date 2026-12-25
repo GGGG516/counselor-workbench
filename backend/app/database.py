@@ -7,7 +7,7 @@ from app.config import DB_PATH
 DEFAULT_SETTINGS = {
     "workbench_title": "韩老师的工作台",
     "teacher_name": "韩老师",
-    "theme": "academic-blue",
+    "theme": "apple-light",
     "ai_provider": "deepseek",
     "ai_base_url": "https://api.deepseek.com/v1",
     "ai_api_key": "",

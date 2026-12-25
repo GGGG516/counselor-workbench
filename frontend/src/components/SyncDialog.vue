@@ -43,7 +43,7 @@
             <span class="step-num tabular-nums">02</span>
             <span>电脑导出到手机</span>
           </div>
-          <span class="section-meta">学生 · 谈话 · 待办 · 就业 · 热点与题库</span>
+          <span class="section-meta">学生 · 谈话 · 就业 · 自媒体 · 热点题库 · 归档索引</span>
         </div>
         <p class="section-desc">
           设置本次同步密码（至少 4 位），生成加密同步包后发到微信「文件传输助手」，在手机端解密导入。
@@ -128,6 +128,14 @@
             <div class="summary-cell">
               <span class="cell-label">就业记录</span>
               <span class="cell-val">+{{ mergeResult.employment_added }} / 更新 {{ mergeResult.employment_updated }}<template v-if="mergeResult.employment_deleted"> / 删除 {{ mergeResult.employment_deleted }}</template></span>
+            </div>
+            <div v-if="mergeResult.media_added || mergeResult.media_updated || mergeResult.media_deleted" class="summary-cell">
+              <span class="cell-label">自媒体运营</span>
+              <span class="cell-val">+{{ mergeResult.media_added || 0 }} / 更新 {{ mergeResult.media_updated || 0 }}<template v-if="mergeResult.media_deleted"> / 删除 {{ mergeResult.media_deleted }}</template></span>
+            </div>
+            <div v-if="mergeResult.links_added || mergeResult.wrong_added" class="summary-cell">
+              <span class="cell-label">链接与错题</span>
+              <span class="cell-val">链接 +{{ mergeResult.links_added || 0 }} · 错题 +{{ mergeResult.wrong_added || 0 }}</span>
             </div>
           </div>
           <div v-if="mergeResult.snapshot" class="summary-snap">
@@ -368,7 +376,7 @@ function resetFeedback() {
 
 .primary-link-btn {
   background: var(--wb-primary);
-  color: #FFFFFF;
+  color: var(--wb-on-primary);
   border: 1px solid var(--wb-primary);
 }
 

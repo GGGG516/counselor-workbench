@@ -1,5 +1,7 @@
 <template>
   <div class="talks-page">
+    <RosterSwitch />
+
     <!-- 顶部复谈提醒看板 -->
     <section class="reminder-panel wb-card">
       <div class="section-head">
@@ -80,6 +82,10 @@
         </div>
 
         <div class="actions">
+          <el-button @click="openAiAssistant({ prompt: '帮我记录一次谈心谈话：' })">
+            <el-icon><MagicStick /></el-icon>
+            <span>AI 记谈话 / 传表</span>
+          </el-button>
           <el-button @click="exportTalks">
             <el-icon><Download /></el-icon>
             <span>导出台账</span>
@@ -207,9 +213,16 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { studentsApi, talksApi } from '@/api'
 import { getLocalDateStr } from '@/utils/date'
+import { useAiAssistant } from '@/composables/useAiAssistant'
+import RosterSwitch from '@/components/RosterSwitch.vue'
+
+const route = useRoute()
+const router = useRouter()
+const { openAiAssistant } = useAiAssistant()
 
 const loading = ref(false)
 const talks = ref([])
@@ -357,7 +370,25 @@ function riskTagType(level) {
   return { high: 'danger', key: 'warning', watch: 'info', normal: 'success' }[level] || 'info'
 }
 
-onMounted(loadAll)
+onMounted(async () => {
+  await loadAll()
+  if (route.query.student_id) {
+    const sid = Number(route.query.student_id)
+    if (Number.isFinite(sid) && sid > 0) {
+      editingId.value = null
+      form.value = {
+        ...defaultForm(),
+        student_id: sid,
+        risk_level: String(route.query.risk_level || 'normal')
+      }
+      dialogVisible.value = true
+      router.replace('/talks')
+    }
+  } else if (route.query.new === '1') {
+    openTalkDialog(null)
+    router.replace('/talks')
+  }
+})
 </script>
 
 <style scoped>
@@ -433,13 +464,13 @@ onMounted(loadAll)
 }
 
 .rem-card.overdue {
-  border-color: #E7A3A3;
-  background: #FFF5F5;
+  border-color: var(--wb-primary);
+  background: var(--wb-semantic-danger-bg);
 }
 
 .rem-card.soon {
-  border-color: #E8C996;
-  background: #FFFBF2;
+  border-color: var(--wb-border-strong);
+  background: var(--wb-bg-card);
 }
 
 .rem-top {
@@ -481,7 +512,7 @@ onMounted(loadAll)
 }
 
 .due-text.danger {
-  color: #C43B3B;
+  color: var(--wb-primary);
   font-weight: 600;
 }
 

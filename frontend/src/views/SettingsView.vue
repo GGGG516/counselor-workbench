@@ -1,7 +1,27 @@
 <template>
-  <div class="settings-page">
-    <!-- 0. 软件版本与一键更新（在线一键更新 + 拖入离线升级包双保险） -->
-    <section id="updates" class="card-block wb-card">
+  <div class="settings-layout">
+    <!-- 左侧 5 栏模块化导航 -->
+    <aside class="settings-nav wb-card" aria-label="设置分类导航">
+      <div class="snav-title">系统设置</div>
+      <button
+        v-for="tab in settingsTabs"
+        :key="tab.id"
+        type="button"
+        class="snav-item"
+        :class="{ active: activeTab === tab.id }"
+        @click="selectTab(tab.id)"
+      >
+        <el-icon :size="15"><component :is="tab.icon" /></el-icon>
+        <span class="snav-label">{{ tab.label }}</span>
+        <span v-if="tab.id === 'security' && lockEnabled" class="snav-dot on" title="已开启隐私锁"></span>
+        <span v-if="tab.id === 'updates'" class="snav-ver tabular-nums">v{{ updateInfo.version }}</span>
+      </button>
+    </aside>
+
+    <!-- 右侧单屏聚焦内容区 -->
+    <div class="settings-content">
+      <!-- 版本与一键更新 -->
+      <section v-show="activeTab === 'updates'" id="updates" class="card-block wb-card">
       <div class="block-head">
         <div>
           <div class="block-title" style="margin-bottom: 4px">软件版本与一键更新</div>
@@ -75,25 +95,45 @@
       </div>
     </section>
 
-    <!-- 1. 界面风格与基础设置 -->
-    <section class="card-block wb-card">
-      <div class="block-title">界面风格与提醒规则</div>
+    <!-- 1. 界面外观与基础设置（Apple 黑白双主题） -->
+    <section v-show="activeTab === 'general'" class="card-block wb-card">
+      <div class="block-title">外观与提醒规则</div>
       <div class="theme-cards">
-        <div
+        <button
           v-for="t in themes"
           :key="t.id"
+          type="button"
           class="theme-card"
-          :class="{ active: currentTheme === t.id }"
+          :class="[t.id, { active: currentTheme === t.id }]"
           @click="setTheme(t.id)"
         >
-          <div class="swatches">
-            <span v-for="(c, i) in t.swatches" :key="i" class="sw" :style="{ background: c }"></span>
+          <div class="mini-win" :class="t.id" aria-hidden="true">
+            <div class="mw-side">
+              <span class="mw-dot"></span>
+              <span class="mw-line"></span>
+              <span class="mw-line short"></span>
+              <span class="mw-line"></span>
+            </div>
+            <div class="mw-main">
+              <div class="mw-top">
+                <span class="mw-title-bar"></span>
+                <span class="mw-btn"></span>
+              </div>
+              <div class="mw-card-row">
+                <span class="mw-card"></span>
+                <span class="mw-card"></span>
+              </div>
+              <div class="mw-card wide"></div>
+            </div>
           </div>
-          <div>
-            <div class="t-name">{{ t.name }}</div>
+          <div class="t-meta">
+            <div class="t-name-row">
+              <span class="t-name">{{ t.name }}</span>
+              <span v-if="currentTheme === t.id" class="t-badge">当前</span>
+            </div>
             <div class="t-desc">{{ t.desc }}</div>
           </div>
-        </div>
+        </button>
       </div>
 
       <el-form :model="form" label-width="140px" style="margin-top: 20px; max-width: 680px">
@@ -127,7 +167,7 @@
     </section>
 
     <!-- 1.5 隐私密码锁 -->
-    <section class="card-block wb-card">
+    <section v-show="activeTab === 'security'" class="card-block wb-card">
       <div class="block-head">
         <div class="block-title">隐私密码锁（防止他人使用电脑时浏览工作台资料）</div>
         <div class="lock-status-row">
@@ -244,7 +284,7 @@
     </el-dialog>
 
     <!-- 2. 国内大模型 API 配置 -->
-    <section class="card-block wb-card">
+    <section v-show="activeTab === 'ai'" class="card-block wb-card">
       <div class="block-title">
         <span>国内大模型 AI 配置（用于 AI 随身助手、每日热点、素能出题与自媒体文案）</span>
       </div>
@@ -324,8 +364,24 @@
       </el-form>
     </section>
 
-    <!-- 3. 本地数据一键备份与恢复 -->
-    <section class="card-block wb-card">
+    <!-- 3. 本地数据一键备份与手机同步 -->
+    <div v-show="activeTab === 'backup'" class="backup-stack">
+      <section class="card-block wb-card sync-promo-card">
+        <div class="block-head">
+          <div>
+            <div class="block-title" style="margin-bottom: 4px">手机端 App 与加密离线同步</div>
+            <div class="ver-meta tabular-nums">
+              内置安卓安装包 v{{ updateInfo.apk_version }} · 使用 <code>.wbpkg</code> 加密包在电脑与手机间安全合并数据，无需联网
+            </div>
+          </div>
+          <el-button type="primary" @click="openSyncDialog">
+            <el-icon><Iphone /></el-icon>
+            <span>打开手机同步面板</span>
+          </el-button>
+        </div>
+      </section>
+
+      <section class="card-block wb-card">
       <div class="block-head">
         <div class="block-title">本地数据备份与恢复</div>
         <div class="backup-actions">
@@ -346,12 +402,12 @@
       <div class="backup-dir-tip">备份目录：<code>{{ backupDir }}</code>（换电脑时直接拷走此备份包即可恢复全部数据）</div>
 
       <el-table :data="backups" style="width: 100%; margin-top: 12px" size="small">
-        <el-table-column prop="name" label="备份文件名" min-width="240" />
-        <el-table-column label="大小" width="110">
+        <el-table-column prop="name" label="备份文件名" min-width="150" show-overflow-tooltip />
+        <el-table-column label="大小" width="84">
           <template #default="{ row }">{{ formatSize(row.size) }}</template>
         </el-table-column>
-        <el-table-column prop="created_at" label="创建时间" width="180" />
-        <el-table-column label="操作" width="140">
+        <el-table-column prop="created_at" label="创建时间" width="142" />
+        <el-table-column label="操作" width="104" fixed="right">
           <template #default="{ row }">
             <el-button link type="primary" size="small" @click="downloadBackup(row.name)">下载</el-button>
             <el-button link type="danger" size="small" @click="deleteBackup(row.name)">删除</el-button>
@@ -359,15 +415,51 @@
         </el-table-column>
       </el-table>
     </section>
+    </div>
+    </div>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, watch, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { settingsApi, backupApi, authApi, updatesApi } from '@/api'
 import { useTheme } from '@/composables/useTheme'
 import { usePrivacyLock } from '@/composables/usePrivacyLock'
+import { useSyncDialog } from '@/composables/useSyncDialog'
+
+const route = useRoute()
+const router = useRouter()
+const { openSyncDialog } = useSyncDialog()
+
+const settingsTabs = [
+  { id: 'general', label: '风格与基础规则', icon: 'Brush' },
+  { id: 'ai', label: 'AI 模型与脱敏', icon: 'MagicStick' },
+  { id: 'security', label: '隐私密码锁', icon: 'Lock' },
+  { id: 'backup', label: '备份与手机同步', icon: 'FolderChecked' },
+  { id: 'updates', label: '版本与一键更新', icon: 'Refresh' }
+]
+const validTabIds = new Set(settingsTabs.map((t) => t.id))
+
+function resolveTabFromQuery(q) {
+  const s = String(q || '').trim()
+  return validTabIds.has(s) ? s : 'general'
+}
+
+const activeTab = ref(resolveTabFromQuery(route.query.tab))
+
+function selectTab(id) {
+  activeTab.value = id
+  router.replace({ path: '/settings', query: id === 'general' ? {} : { tab: id } })
+}
+
+watch(
+  () => route.query.tab,
+  (val) => {
+    activeTab.value = resolveTabFromQuery(val)
+  }
+)
 
 const { currentTheme, themes, setTheme, setTeacherNameLocal } = useTheme()
 const { lockEnabled, passwordHint, autoLockMinutes, checkAuthStatus, lockNow } = usePrivacyLock()
@@ -826,16 +918,121 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.settings-page {
-  max-width: 1080px;
+.settings-layout {
+  max-width: 1120px;
   margin: 0 auto;
   display: flex;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+.settings-nav {
+  width: 192px;
+  flex-shrink: 0;
+  padding: 12px 10px;
+  display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 4px;
+  position: sticky;
+  top: 0;
+}
+
+.snav-title {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--wb-text-muted);
+  padding: 2px 10px 8px;
+}
+
+.snav-item {
+  height: 36px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--wb-text-secondary);
+  font-size: 13.5px;
+  font-weight: 400;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color var(--wb-dur-fast) var(--wb-ease),
+              color var(--wb-dur-fast) var(--wb-ease);
+}
+
+.snav-item:hover {
+  background: var(--wb-bg-soft);
+  color: var(--wb-text-primary);
+}
+
+.snav-item.active {
+  background: var(--wb-primary-soft);
+  color: var(--wb-primary);
+  font-weight: 500;
+}
+
+.snav-label {
+  flex: 1;
+  white-space: nowrap;
+}
+
+.snav-dot.on {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--wb-semantic-ok);
+}
+
+.snav-ver {
+  font-family: var(--wb-font-mono);
+  font-size: 11px;
+  color: var(--wb-text-muted);
+}
+
+.settings-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.backup-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 
 .card-block {
   padding: 22px 24px;
+}
+
+@media (max-width: 768px) {
+  .settings-layout {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .settings-nav {
+    width: 100%;
+    position: static;
+    flex-direction: row;
+    overflow-x: auto;
+    padding: 6px 8px;
+  }
+
+  .snav-title {
+    display: none;
+  }
+
+  .snav-item {
+    flex-shrink: 0;
+    height: 32px;
+    padding: 0 11px;
+    font-size: 13px;
+  }
 }
 
 .block-head {
@@ -859,11 +1056,11 @@ onMounted(() => {
 
 .theme-cards {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 640px) {
   .theme-cards {
     grid-template-columns: 1fr;
   }
@@ -871,43 +1068,176 @@ onMounted(() => {
 
 .theme-card {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: 12px;
-  padding: 13px 14px;
-  border-radius: 10px;
+  padding: 12px;
+  border-radius: 14px;
   border: 1.5px solid var(--wb-border);
   background: var(--wb-bg-soft);
   cursor: pointer;
+  text-align: left;
+  transition: border-color var(--wb-dur-fast) var(--wb-ease),
+              background-color var(--wb-dur-fast) var(--wb-ease),
+              transform var(--wb-dur-fast) var(--wb-ease-spring);
+}
+
+.theme-card:hover {
+  border-color: var(--wb-border-strong);
+}
+
+.theme-card:active {
+  transform: scale(0.99);
 }
 
 .theme-card.active {
   border-color: var(--wb-primary);
-  background: var(--wb-primary-soft);
+  background: var(--wb-bg-card);
+  box-shadow: var(--wb-shadow-sm);
 }
 
-.swatches {
+/* macOS 系统设置风格的微缩预览窗口 */
+.mini-win {
+  width: 100%;
+  height: 92px;
+  border-radius: 10px;
+  padding: 8px;
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: 8px;
+  border: 1px solid var(--wb-border);
+}
+
+.mini-win.apple-light {
+  background: #F5F5F7;
+}
+.mini-win.apple-light .mw-side {
+  background: rgba(255, 255, 255, 0.85);
+}
+.mini-win.apple-light .mw-dot,
+.mini-win.apple-light .mw-btn,
+.mini-win.apple-light .mw-title-bar {
+  background: #1D1D1F;
+}
+.mini-win.apple-light .mw-line {
+  background: rgba(0, 0, 0, 0.14);
+}
+.mini-win.apple-light .mw-card {
+  background: #FFFFFF;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.mini-win.apple-dark {
+  background: #000000;
+}
+.mini-win.apple-dark .mw-side {
+  background: #1C1C1E;
+}
+.mini-win.apple-dark .mw-dot,
+.mini-win.apple-dark .mw-btn,
+.mini-win.apple-dark .mw-title-bar {
+  background: #F5F5F7;
+}
+.mini-win.apple-dark .mw-line {
+  background: rgba(255, 255, 255, 0.22);
+}
+.mini-win.apple-dark .mw-card {
+  background: #1C1C1E;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+}
+
+.mw-side {
+  border-radius: 6px;
+  padding: 6px 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mw-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.mw-line {
+  height: 4px;
+  border-radius: 99px;
+}
+
+.mw-line.short {
+  width: 70%;
+}
+
+.mw-main {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.mw-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 0;
+}
+
+.mw-title-bar {
+  width: 48px;
+  height: 6px;
+  border-radius: 99px;
+}
+
+.mw-btn {
+  width: 24px;
+  height: 9px;
+  border-radius: 99px;
+}
+
+.mw-card-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 3px;
-  width: 34px;
-  height: 34px;
-  flex-shrink: 0;
+  gap: 6px;
 }
 
-.sw {
-  border-radius: 4px;
-  border: 1px solid rgba(0, 0, 0, 0.08);
+.mw-card {
+  height: 22px;
+  border-radius: 6px;
+}
+
+.mw-card.wide {
+  flex: 1;
+}
+
+.t-meta {
+  padding: 0 2px;
+}
+
+.t-name-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 
 .t-name {
   font-size: 14px;
   font-weight: 600;
+  color: var(--wb-text-primary);
+}
+
+.t-badge {
+  font-size: 11px;
+  font-weight: 500;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--wb-primary);
+  color: var(--wb-on-primary);
 }
 
 .t-desc {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--wb-text-muted);
-  margin-top: 2px;
+  margin-top: 3px;
 }
 
 .unit {

@@ -15,6 +15,10 @@ def get_dashboard():
     today = date.today().strftime("%Y-%m-%d")
     with db_session() as conn:
         student_total = conn.execute("SELECT COUNT(*) AS cnt FROM students").fetchone()["cnt"]
+        risk_rows = conn.execute(
+            "SELECT risk_level, COUNT(*) AS cnt FROM students GROUP BY risk_level"
+        ).fetchall()
+        risk_map = {r["risk_level"]: r["cnt"] for r in risk_rows}
         talk_total = conn.execute("SELECT COUNT(*) AS cnt FROM talks").fetchone()["cnt"]
 
         emp_rows = conn.execute("SELECT status FROM employment").fetchall()
@@ -84,6 +88,7 @@ def get_dashboard():
         ]
 
     all_talk_reminders = get_talk_reminders()["items"]
+    overdue_talk_count = sum(1 for r in all_talk_reminders if r.get("overdue"))
     talk_reminders = all_talk_reminders[:6]
     recent = recent_files(limit=6)["items"]
     archive_files = _count_files(ARCHIVE_DIR)
@@ -92,9 +97,15 @@ def get_dashboard():
         "today": today,
         "stats": {
             "student_total": student_total,
+            "risk_high": risk_map.get("high", 0),
+            "risk_key": risk_map.get("key", 0),
+            "risk_watch": risk_map.get("watch", 0),
+            "risk_normal": risk_map.get("normal", 0),
             "talk_total": talk_total,
             "due_talk_count": len(all_talk_reminders),
+            "overdue_talk_count": overdue_talk_count,
             "emp_total": emp_total,
+            "emp_done": emp_done,
             "emp_rate": emp_rate,
             "archive_files": archive_files,
             "pending_reminders": pending_reminders_total,

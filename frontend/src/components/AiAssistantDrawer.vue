@@ -610,6 +610,7 @@ import { ref, computed, watch, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { assistantApi, studentsApi } from '@/api'
+import { useAiAssistant } from '@/composables/useAiAssistant'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false }
@@ -617,6 +618,7 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue', 'mutated'])
 
 const router = useRouter()
+const { consumeAiIntent } = useAiAssistant()
 const scrollAreaRef = ref(null)
 const textareaRef = ref(null)
 const imageInputRef = ref(null)
@@ -661,8 +663,18 @@ watch(
   () => props.modelValue,
   async (open) => {
     if (open) {
+      const intent = consumeAiIntent()
       await Promise.all([loadStatus(), loadSchemas(), loadStudentsBrief(), loadSessions()])
-      nextTick(() => textareaRef.value?.focus())
+      nextTick(() => {
+        if (intent?.prompt) {
+          draftText.value = intent.prompt
+        }
+        if (intent?.autoPickFile) {
+          triggerFilePick()
+        } else {
+          textareaRef.value?.focus()
+        }
+      })
     }
   }
 )
@@ -728,7 +740,7 @@ function startNewChat() {
 
 function goSettings() {
   emit('update:modelValue', false)
-  router.push('/settings')
+  router.push('/settings?tab=ai')
 }
 
 function usePrompt(text, sendNow) {
@@ -1061,7 +1073,8 @@ async function dismissCard(messageId, card) {
   position: absolute;
   inset: 0;
   z-index: 40;
-  background: rgba(255, 255, 255, 0.92);
+  background: var(--wb-bg-overlay);
+  backdrop-filter: blur(14px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1199,7 +1212,7 @@ async function dismissCard(messageId, card) {
   height: 48px;
   border-radius: 14px;
   background: var(--wb-primary);
-  color: #FFFFFF;
+  color: var(--wb-on-primary);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1342,7 +1355,7 @@ async function dismissCard(messageId, card) {
   height: 28px;
   border-radius: 8px;
   background: var(--wb-primary);
-  color: #FFFFFF;
+  color: var(--wb-on-primary);
   font-size: 11px;
   font-weight: 600;
   display: flex;
@@ -1395,7 +1408,7 @@ async function dismissCard(messageId, card) {
 }
 
 .action-card.confirmed {
-  border-color: rgba(21, 128, 61, 0.28);
+  border-color: var(--wb-semantic-ok-border);
   background: var(--wb-semantic-ok-bg);
 }
 
@@ -1427,7 +1440,7 @@ async function dismissCard(messageId, card) {
 
 .ac-status.confirmed {
   color: var(--wb-semantic-ok);
-  border-color: rgba(21, 128, 61, 0.3);
+  border-color: var(--wb-semantic-ok-border);
 }
 
 .ac-done-line {
@@ -1531,7 +1544,7 @@ async function dismissCard(messageId, card) {
 }
 
 .map-row.mapped {
-  border-color: rgba(30, 78, 121, 0.24);
+  border-color: var(--wb-border-strong);
 }
 
 .map-src {
@@ -1638,7 +1651,7 @@ async function dismissCard(messageId, card) {
 .cand-pill.active {
   border-color: var(--wb-primary);
   background: var(--wb-primary);
-  color: #FFFFFF;
+  color: var(--wb-on-primary);
 }
 
 .ac-grid-2 {
@@ -1765,7 +1778,7 @@ async function dismissCard(messageId, card) {
   border-radius: 50%;
   border: none;
   background: var(--wb-text-primary);
-  color: #FFFFFF;
+  color: var(--wb-on-primary);
   font-size: 12px;
   line-height: 1;
   cursor: pointer;
@@ -1840,7 +1853,7 @@ async function dismissCard(messageId, card) {
   border-radius: 50%;
   border: none;
   background: var(--wb-primary);
-  color: #FFFFFF;
+  color: var(--wb-on-primary);
   display: inline-flex;
   align-items: center;
   justify-content: center;

@@ -2,7 +2,7 @@ import uuid
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel
 
-from app.database import db_session
+from app.database import db_session, record_tombstone
 from app.services.ai_client import chat_completion, has_ai_key
 
 router = APIRouter(prefix="/api/media", tags=["media"])
@@ -136,6 +136,9 @@ def update_media(item_id: int, payload: MediaPayload):
 @router.delete("/{item_id}")
 def delete_media(item_id: int):
     with db_session() as conn:
+        row = conn.execute("SELECT sync_uid FROM media_contents WHERE id = ?", (item_id,)).fetchone()
+        if row and row["sync_uid"]:
+            record_tombstone(conn, "media", row["sync_uid"])
         conn.execute("DELETE FROM media_contents WHERE id = ?", (item_id,))
     return {"ok": True}
 

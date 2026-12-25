@@ -1,72 +1,105 @@
 <!DOCTYPE html>
-<html lang="zh-Hans" data-theme="academic-blue">
+<html lang="zh-Hans" data-theme="apple-light">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <title>韩老师的工作台</title>
 <style>
-:root {
-  --bg-page: #F6F7F9;
+:root, [data-theme="apple-light"] {
+  color-scheme: light;
+  --bg-page: #F5F5F7;
+  --bg-bar: rgba(245, 245, 247, 0.84);
   --bg-card: #FFFFFF;
-  --bg-soft: #F3F5F8;
-  --primary: #1E4E79;
-  --primary-soft: #EDF3F9;
-  --text-1: #111827;
-  --text-2: #4B5563;
-  --text-3: #6B7280;
-  --border: rgba(17, 24, 39, 0.09);
-  --border-strong: rgba(17, 24, 39, 0.16);
-  --ok: #15803D;
-  --ok-bg: #F0FDF4;
-  --warn: #B45309;
-  --warn-bg: #FFFBEB;
-  --danger: #B91C1C;
-  --danger-bg: #FEF2F2;
-  --radius: 12px;
+  --bg-soft: #F0F0F2;
+  --primary: #1D1D1F;
+  --primary-soft: rgba(29, 29, 31, 0.07);
+  --on-primary: #FFFFFF;
+  --text-1: #1D1D1F;
+  --text-2: #515154;
+  --text-3: #86868B;
+  --border: rgba(0, 0, 0, 0.08);
+  --border-strong: rgba(0, 0, 0, 0.16);
+  --ok: #1D1D1F;
+  --ok-bg: #F0F0F2;
+  --warn: #3A3A3C;
+  --warn-bg: #F0F0F2;
+  --danger: #000000;
+  --danger-bg: #E5E5EA;
+  --risk-high: #1D1D1F;
+  --risk-key: #515154;
+  --risk-watch: #86868B;
+  --risk-normal: #D2D2D7;
+  --mask-bg: rgba(0, 0, 0, 0.30);
+  --toast-bg: #1D1D1F;
+  --toast-fg: #FFFFFF;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.03), 0 4px 14px rgba(0, 0, 0, 0.035);
+  --radius: 16px;
 }
-[data-theme="warm-brown"] {
-  --bg-page: #F7F5F2; --bg-card: #FFFFFF; --bg-soft: #F3EFE9;
-  --primary: #7C4A2D; --primary-soft: #F4ECE4;
-  --text-1: #1F1B16; --text-2: #574E45; --text-3: #73685D;
-  --border: rgba(31, 27, 22, 0.09); --border-strong: rgba(31, 27, 22, 0.16);
-}
-[data-theme="celadon-green"] {
-  --bg-page: #F5F7F6; --bg-card: #FFFFFF; --bg-soft: #EEF2F0;
-  --primary: #2D5F50; --primary-soft: #E9F2EE;
-  --text-1: #16221E; --text-2: #485A53; --text-3: #647770;
-  --border: rgba(22, 34, 30, 0.09); --border-strong: rgba(22, 34, 30, 0.16);
+[data-theme="apple-dark"] {
+  color-scheme: dark;
+  --bg-page: #000000;
+  --bg-bar: rgba(18, 18, 20, 0.86);
+  --bg-card: #1C1C1E;
+  --bg-soft: #2C2C2E;
+  --primary: #F5F5F7;
+  --primary-soft: rgba(255, 255, 255, 0.11);
+  --on-primary: #000000;
+  --text-1: #F5F5F7;
+  --text-2: #AEAEB2;
+  --text-3: #8E8E93;
+  --border: rgba(255, 255, 255, 0.10);
+  --border-strong: rgba(255, 255, 255, 0.20);
+  --ok: #F5F5F7;
+  --ok-bg: #2C2C2E;
+  --warn: #D1D1D6;
+  --warn-bg: #2C2C2E;
+  --danger: #FFFFFF;
+  --danger-bg: #3A3A3C;
+  --risk-high: #F5F5F7;
+  --risk-key: #AEAEB2;
+  --risk-watch: #6E6E73;
+  --risk-normal: #3A3A3C;
+  --mask-bg: rgba(0, 0, 0, 0.65);
+  --toast-bg: #F5F5F7;
+  --toast-fg: #000000;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.55), inset 0 0.5px 0 rgba(255, 255, 255, 0.06);
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body {
   margin: 0; padding: 0; height: 100%;
   background: var(--bg-page); color: var(--text-1);
-  font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", -apple-system, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
   font-size: 14px; line-height: 1.55; line-break: strict;
+  -webkit-font-smoothing: antialiased;
 }
 .tabular { font-variant-numeric: tabular-nums; }
 .app { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
 
-/* 顶部栏 */
+/* 顶部栏（Apple 毛玻璃） */
 .topbar {
   min-height: calc(54px + env(safe-area-inset-top));
   padding: env(safe-area-inset-top) 16px 0;
   flex-shrink: 0;
-  background: var(--bg-card); border-bottom: 1px solid var(--border);
+  background: var(--bg-bar);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 1px solid var(--border);
   display: flex; align-items: center; justify-content: space-between;
 }
 .brand { display: flex; align-items: center; gap: 10px; }
 .brand-mark {
-  width: 30px; height: 30px; border-radius: 8px;
-  background: var(--primary); color: #fff;
+  width: 30px; height: 30px; border-radius: 9px;
+  background: var(--primary); color: var(--on-primary);
   display: flex; align-items: center; justify-content: center;
   font-size: 15px; font-weight: 600;
 }
-.brand-title { font-size: 15px; font-weight: 600; color: var(--text-1); }
+.brand-title { font-size: 15px; font-weight: 600; color: var(--text-1); letter-spacing: -0.01em; }
 .top-right { display: flex; align-items: center; gap: 8px; }
 .theme-btn {
-  height: 30px; padding: 0 10px; border-radius: 8px;
+  height: 30px; padding: 0 11px; border-radius: 999px;
   border: 1px solid var(--border-strong); background: var(--bg-card);
-  color: var(--text-2); font-size: 12px; display: inline-flex; align-items: center; gap: 6px;
+  color: var(--text-1); font-size: 12px; font-weight: 500;
+  display: inline-flex; align-items: center; gap: 6px;
 }
 .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--primary); display: inline-block; }
 .dot-ok { background: var(--ok); }
@@ -79,12 +112,15 @@ html, body {
   padding: 14px 14px 20px;
 }
 
-/* 底部 5 栏导航（弹性流式底栏：软键盘弹出导致视口变矮时自动收起，不遮挡输入框） */
+/* 底部 5 栏导航（Apple 毛玻璃底栏） */
 .tabbar {
   flex-shrink: 0; z-index: 50;
   height: calc(60px + env(safe-area-inset-bottom));
   padding-bottom: env(safe-area-inset-bottom);
-  background: var(--bg-card); border-top: 1px solid var(--border-strong);
+  background: var(--bg-bar);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-top: 1px solid var(--border);
   display: grid; grid-template-columns: repeat(5, 1fr);
 }
 @media (max-height: 460px) {
@@ -99,48 +135,48 @@ html, body {
 .tab svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .tab-badge {
   position: absolute; top: 6px; right: calc(50% - 16px);
-  width: 7px; height: 7px; border-radius: 50%; background: var(--danger);
+  width: 7px; height: 7px; border-radius: 50%; background: var(--primary);
 }
 
 /* 通用卡片与排版 */
 .card {
   background: var(--bg-card); border: 1px solid var(--border);
   border-radius: var(--radius); padding: 16px; margin-bottom: 12px;
-  box-shadow: 0 1px 2px rgba(17, 24, 39, 0.04);
+  box-shadow: var(--shadow-card);
 }
 .card-head {
   display: flex; align-items: center; justify-content: space-between;
   margin-bottom: 12px;
 }
-.card-title { font-size: 15px; font-weight: 600; margin: 0; }
+.card-title { font-size: 15px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
 .link-btn {
   border: none; background: transparent; color: var(--primary);
   font-size: 13px; font-weight: 500; padding: 2px 4px;
 }
-.page-h1 { font-size: 20px; font-weight: 600; margin: 2px 0 4px; }
+.page-h1 { font-size: 21px; font-weight: 600; margin: 2px 0 4px; letter-spacing: -0.02em; }
 .page-sub { font-size: 12.5px; color: var(--text-2); margin: 0 0 12px; }
 
-/* 按钮 */
+/* 按钮（Apple 胶囊） */
 .btn {
-  height: 38px; padding: 0 14px; border-radius: 8px;
+  height: 38px; padding: 0 14px; border-radius: 999px;
   border: 1px solid var(--border-strong); background: var(--bg-card);
   color: var(--text-1); font-size: 13.5px; font-weight: 500;
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
 }
-.btn:active { transform: scale(0.98); }
-.btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
-.btn-danger { background: var(--danger-bg); border-color: rgba(185, 28, 28, 0.25); color: var(--danger); }
-.btn-sm { height: 32px; padding: 0 10px; font-size: 12.5px; }
+.btn:active { transform: scale(0.97); }
+.btn-primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.btn-danger { background: var(--danger-bg); border-color: var(--border-strong); color: var(--danger); }
+.btn-sm { height: 32px; padding: 0 12px; font-size: 12.5px; }
 .btn-block { width: 100%; }
 .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
 
 /* 表单输入 */
 .input, .select, .textarea {
-  width: 100%; border: 1px solid var(--border-strong); border-radius: 8px;
-  background: var(--bg-card); color: var(--text-1); font-size: 14px;
+  width: 100%; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--bg-soft); color: var(--text-1); font-size: 14px;
   padding: 9px 12px; font-family: inherit; outline: none;
 }
-.input:focus, .select:focus, .textarea:focus { border-color: var(--primary); }
+.input:focus, .select:focus, .textarea:focus { border-color: var(--primary); background: var(--bg-card); }
 .textarea { min-height: 84px; resize: vertical; }
 .field { margin-bottom: 12px; }
 .field label { display: block; font-size: 12.5px; color: var(--text-2); margin-bottom: 5px; font-weight: 500; }
@@ -156,19 +192,19 @@ html, body {
 .kpi-unit { font-size: 12px; font-weight: 400; color: var(--text-2); margin-left: 3px; }
 .kpi-sub { font-size: 11.5px; color: var(--text-3); margin-top: 6px; }
 
-/* 标签与徽章 */
+/* 标签与徽章（纯黑白对比分级） */
 .tag {
-  display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 6px;
-  font-size: 11.5px; font-weight: 500;
+  display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px;
+  font-size: 11.5px; font-weight: 500; border: 1px solid transparent;
 }
-.tag-normal { background: var(--ok-bg); color: var(--ok); }
-.tag-watch { background: var(--primary-soft); color: var(--primary); }
-.tag-key { background: var(--warn-bg); color: var(--warn); }
-.tag-high { background: var(--danger-bg); color: var(--danger); }
+.tag-normal { background: var(--bg-soft); color: var(--text-3); border-color: var(--border); }
+.tag-watch { background: transparent; color: var(--text-2); border-color: var(--border-strong); }
+.tag-key { background: var(--bg-soft); color: var(--text-1); border-color: var(--border-strong); }
+.tag-high { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
 
 /* 列表项 */
 .stu-item {
-  padding: 13px 14px; border-radius: 10px; background: var(--bg-card);
+  padding: 13px 14px; border-radius: 14px; background: var(--bg-card);
   border: 1px solid var(--border); margin-bottom: 10px;
 }
 .stu-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -178,11 +214,11 @@ html, body {
 .stu-ops { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; align-items: center; }
 .tel-btn {
   display: inline-flex; align-items: center; gap: 5px;
-  padding: 5px 10px; border-radius: 7px; text-decoration: none;
+  padding: 5px 11px; border-radius: 999px; text-decoration: none;
   background: var(--primary-soft); color: var(--primary);
   font-size: 12.5px; font-weight: 500;
 }
-.tel-btn.solid { background: var(--primary); color: #fff; }
+.tel-btn.solid { background: var(--primary); color: var(--on-primary); }
 
 /* 过滤胶囊 */
 .pills { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin: 10px 0; }
@@ -191,7 +227,7 @@ html, body {
   border: 1px solid var(--border-strong); background: var(--bg-card);
   color: var(--text-2); font-size: 12.5px;
 }
-.pill.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+.pill.active { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
 
 /* 分割线列表 */
 .row-item {
@@ -204,12 +240,14 @@ html, body {
 /* 弹窗/抽屉 */
 .modal-mask {
   position: fixed; inset: 0; z-index: 200;
-  background: rgba(17, 24, 39, 0.45);
+  background: var(--mask-bg);
+  backdrop-filter: blur(6px);
   display: flex; align-items: flex-end; justify-content: center;
 }
 .modal-sheet {
   width: 100%; max-width: 520px; max-height: 88vh; overflow-y: auto;
-  background: var(--bg-card); border-radius: 16px 16px 0 0;
+  background: var(--bg-card); border-radius: 20px 20px 0 0;
+  border-top: 1px solid var(--border);
   padding: 18px 16px calc(22px + env(safe-area-inset-bottom));
 }
 .modal-head {
@@ -222,8 +260,9 @@ html, body {
 /* 提示吐司 */
 .toast {
   position: fixed; top: calc(64px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
-  z-index: 999; max-width: 88vw; padding: 10px 16px; border-radius: 8px;
-  background: #111827; color: #fff; font-size: 13px; box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+  z-index: 999; max-width: 88vw; padding: 10px 16px; border-radius: 999px;
+  background: var(--toast-bg); color: var(--toast-fg); font-size: 13px; font-weight: 500;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
 }
 
 /* 题库样式 */
@@ -231,40 +270,41 @@ html, body {
 .q-box:first-child { border-top: none; }
 .q-opt {
   display: flex; align-items: flex-start; gap: 8px;
-  padding: 8px 10px; margin-top: 6px; border-radius: 8px;
+  padding: 8px 10px; margin-top: 6px; border-radius: 10px;
   border: 1px solid var(--border); background: var(--bg-soft); font-size: 13.5px;
 }
 .q-opt.selected { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); font-weight: 500; }
 .ans-box {
-  margin-top: 8px; padding: 10px 12px; border-radius: 8px;
+  margin-top: 8px; padding: 10px 12px; border-radius: 10px;
   background: var(--primary-soft); color: var(--text-1); font-size: 12.5px; white-space: pre-wrap;
 }
 
 /* 详情网格 */
 .kv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
-.kv { padding: 8px 10px; border-radius: 8px; background: var(--bg-soft); }
+.kv { padding: 8px 10px; border-radius: 10px; background: var(--bg-soft); }
 .kv-k { font-size: 11px; color: var(--text-3); }
 .kv-v { font-size: 13px; color: var(--text-1); margin-top: 2px; word-break: break-all; }
 .sync-banner {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  padding: 10px 14px; border-radius: 10px; margin-bottom: 12px;
-  background: var(--primary-soft); color: var(--primary); font-size: 12.5px;
+  padding: 10px 14px; border-radius: 12px; margin-bottom: 12px;
+  background: var(--bg-card); border: 1px solid var(--border-strong);
+  color: var(--text-1); font-size: 12.5px;
 }
 .subtabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
 .subtab {
-  height: 34px; border-radius: 8px; border: 1px solid var(--border-strong);
+  height: 34px; border-radius: 999px; border: 1px solid var(--border-strong);
   background: var(--bg-card); color: var(--text-2); font-size: 13px; font-weight: 500;
 }
-.subtab.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+.subtab.active { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
 
 /* 底部 5 栏居中主位 AI 图标 */
 .tab-ai-pill {
   display: inline-flex; align-items: center; justify-content: center;
   width: 34px; height: 22px; border-radius: 99px;
-  background: var(--primary); color: #fff;
+  background: var(--primary); color: var(--on-primary);
   font-size: 11px; font-weight: 700; letter-spacing: 0.02em;
 }
-.tab.active .tab-ai-pill { box-shadow: 0 2px 6px rgba(30, 78, 121, 0.25); }
+.tab.active .tab-ai-pill { opacity: 0.92; }
 
 /* 手机端仿 DeepSeek 极简 AI 助手界面 */
 .main.ai-mode {
@@ -279,7 +319,7 @@ html, body {
   background: var(--bg-card);
 }
 .ai-m-hbtn {
-  height: 28px; padding: 0 9px; border-radius: 7px;
+  height: 28px; padding: 0 10px; border-radius: 999px;
   border: 1px solid var(--border); background: var(--bg-soft);
   color: var(--text-2); font-size: 12px; font-weight: 500;
 }
@@ -297,7 +337,7 @@ html, body {
 }
 .ai-m-mark {
   width: 44px; height: 44px; border-radius: 13px;
-  background: var(--primary); color: #fff;
+  background: var(--primary); color: var(--on-primary);
   display: flex; align-items: center; justify-content: center;
   font-size: 15px; font-weight: 700; margin-bottom: 14px;
 }
@@ -322,17 +362,17 @@ html, body {
 .ai-m-ablock { display: flex; align-items: flex-start; gap: 9px; }
 .ai-m-aicon {
   width: 24px; height: 24px; border-radius: 7px; flex-shrink: 0; margin-top: 2px;
-  background: var(--primary); color: #fff; font-size: 10px; font-weight: 700;
+  background: var(--primary); color: var(--on-primary); font-size: 10px; font-weight: 700;
   display: flex; align-items: center; justify-content: center;
 }
 .ai-m-amain { flex: 1; min-width: 0; }
 .ai-m-atext { font-size: 14px; line-height: 1.68; white-space: pre-wrap; word-break: break-word; color: var(--text-1); }
 .ai-m-masknote { margin-top: 6px; font-size: 11px; color: var(--text-3); }
 .ai-m-card {
-  margin-top: 10px; padding: 12px; border-radius: 11px;
+  margin-top: 10px; padding: 12px; border-radius: 12px;
   border: 1px solid var(--border-strong); background: var(--bg-soft);
 }
-.ai-m-card.confirmed { border-color: rgba(21, 128, 61, 0.3); background: var(--ok-bg); }
+.ai-m-card.confirmed { border-color: var(--border-strong); background: var(--ok-bg); }
 .ai-m-card.dismissed { opacity: 0.62; }
 .ai-m-chead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .ai-m-ctitle { font-size: 13px; font-weight: 600; color: var(--text-1); }
@@ -340,10 +380,10 @@ html, body {
 .ai-m-cstate.confirmed { color: var(--ok); font-weight: 600; }
 .ai-m-cands { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .ai-m-cand {
-  height: 26px; padding: 0 9px; border-radius: 99px; font-size: 11.5px;
+  height: 26px; padding: 0 10px; border-radius: 99px; font-size: 11.5px;
   border: 1px solid var(--border-strong); background: var(--bg-card); color: var(--text-1);
 }
-.ai-m-cand.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+.ai-m-cand.active { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
 .ai-m-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .ai-m-field { margin-bottom: 8px; }
 .ai-m-field label { display: block; font-size: 11.5px; color: var(--text-2); margin-bottom: 3px; }
@@ -363,7 +403,7 @@ html, body {
 .ai-m-pwrap img { width: 46px; height: 46px; object-fit: cover; border-radius: 7px; border: 1px solid var(--border); }
 .ai-m-prm {
   position: absolute; top: -5px; right: -5px; width: 17px; height: 17px;
-  border-radius: 50%; border: none; background: var(--text-1); color: #fff;
+  border-radius: 50%; border: none; background: var(--text-1); color: var(--on-primary);
   font-size: 11px; line-height: 1; padding: 0;
 }
 .ai-m-input {
@@ -380,7 +420,7 @@ html, body {
 }
 .ai-m-send {
   width: 30px; height: 30px; border-radius: 50%; border: none;
-  background: var(--primary); color: #fff; font-size: 15px; font-weight: 700;
+  background: var(--primary); color: var(--on-primary); font-size: 15px; font-weight: 700;
   display: inline-flex; align-items: center; justify-content: center;
 }
 .ai-m-send:disabled { opacity: 0.35; }
@@ -400,50 +440,193 @@ html, body {
 .ai-m-mapsrc { flex: 1; min-width: 0; }
 .ai-m-mapname { font-size: 12.5px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ai-m-mapsample { font-size: 11px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ====== v1.6 Apple 黑白极简重构 ====== */
+:root { --ease: cubic-bezier(0.25, 0.1, 0.25, 1); }
+.topbar { height: calc(52px + env(safe-area-inset-top)); min-height: calc(52px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 16px 0; }
+.main { padding: 16px 16px 24px; }
+.card { border-radius: 16px; padding: 16px; margin-bottom: 12px; }
+.btn { height: 36px; padding: 0 14px; border-radius: 999px; font-size: 13px; transition: background-color 140ms var(--ease), border-color 140ms var(--ease), transform 140ms var(--ease); }
+.btn-sm { height: 32px; padding: 0 11px; font-size: 12.5px; border-radius: 999px; }
+.input, .select, .textarea { border-radius: 10px; padding: 8px 12px; }
+
+.top-back {
+  height: 32px; padding: 0 8px 0 4px; border-radius: 8px;
+  border: none; background: transparent; color: var(--text-1);
+  display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 500;
+}
+.top-back svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.top-sub-title { font-size: 15px; font-weight: 600; color: var(--text-1); }
+.top-icon-btn {
+  width: 32px; height: 32px; border-radius: 999px;
+  border: 1px solid var(--border-strong); background: var(--bg-card); color: var(--text-1);
+  display: inline-flex; align-items: center; justify-content: center; padding: 0;
+}
+.top-icon-btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.tabbar.hidden { display: none; }
+
+/* 首页聚焦概览卡（Apple 黑白高对比） */
+.hero-focus {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-left: 3px solid var(--primary);
+  border-radius: 16px; padding: 16px; margin-bottom: 12px;
+  box-shadow: var(--shadow-card);
+}
+.hero-top-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.hero-metric { cursor: pointer; }
+.hero-m-label { font-size: 12px; color: var(--text-2); }
+.hero-m-val { font-size: 28px; font-weight: 600; line-height: 1.15; margin-top: 4px; color: var(--text-1); }
+.hero-m-val.danger { color: var(--danger); }
+.hero-m-unit { font-size: 12px; font-weight: 400; color: var(--text-3); margin-left: 4px; }
+.hero-div { height: 1px; background: var(--border); margin: 12px 0; }
+.hero-foot-row { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--text-2); margin-bottom: 8px; }
+.prog-track { height: 6px; border-radius: 99px; background: var(--bg-soft); overflow: hidden; display: flex; }
+.prog-fill { height: 100%; background: var(--primary); transition: width 200ms var(--ease); }
+
+/* 4 列快捷操作栏 */
+.quick-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 16px; }
+.q-tile {
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px;
+  padding: 12px 4px; display: flex; flex-direction: column; align-items: center; gap: 6px;
+  color: var(--text-1); font-size: 12px; font-weight: 500;
+}
+.q-tile:active { transform: scale(0.97); }
+.q-tile.primary { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+.q-tile svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+/* 单层清晰分段控制器 */
+.seg-bar {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
+  padding: 4px; border-radius: 10px; background: var(--bg-soft);
+  border: 1px solid var(--border); margin-bottom: 12px;
+}
+.seg-bar.cols-2 { grid-template-columns: repeat(2, 1fr); }
+.seg-btn {
+  height: 32px; border: none; border-radius: 7px; background: transparent;
+  color: var(--text-2); font-size: 13px; font-weight: 500;
+}
+.seg-btn.active { background: var(--bg-card); color: var(--primary); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14); }
+
+/* 风险/就业堆叠比例条 */
+.stack-bar { height: 8px; border-radius: 99px; background: var(--bg-soft); overflow: hidden; display: flex; gap: 2px; margin: 8px 0; }
+.stack-seg { height: 100%; min-width: 3px; }
+.legend-row { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12px; color: var(--text-2); }
+.legend-item { display: inline-flex; align-items: center; gap: 4px; }
+.legend-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+
+/* 工作中心与我的：分组列表行 */
+.sec-label { font-size: 12px; font-weight: 500; color: var(--text-3); margin: 16px 4px 8px; }
+.sec-label:first-child { margin-top: 0; }
+.menu-group { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; margin-bottom: 12px; }
+.menu-row {
+  width: 100%; border: none; background: transparent; padding: 14px 16px;
+  display: flex; align-items: center; gap: 12px; text-align: left;
+  border-top: 1px solid var(--border); color: var(--text-1);
+}
+.menu-row:first-child { border-top: none; }
+.menu-row:active { background: var(--bg-soft); }
+.menu-ico {
+  width: 32px; height: 32px; border-radius: 8px; flex-shrink: 0;
+  background: var(--bg-soft); color: var(--primary);
+  display: flex; align-items: center; justify-content: center;
+}
+.menu-ico svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.menu-body { flex: 1; min-width: 0; }
+.menu-name { font-size: 14px; font-weight: 500; color: var(--text-1); }
+.menu-desc { font-size: 12px; color: var(--text-3); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu-meta { font-size: 12px; color: var(--text-3); flex-shrink: 0; }
+.menu-chev { width: 16px; height: 16px; stroke: var(--text-3); fill: none; stroke-width: 1.7; flex-shrink: 0; }
+
+/* 主题可视化选卡 */
+.theme-opt-card {
+  display: flex; align-items: center; gap: 12px; padding: 12px;
+  border-radius: 10px; border: 1px solid var(--border); background: var(--bg-soft); margin-bottom: 8px;
+}
+.theme-opt-card.active { border-color: var(--primary); background: var(--primary-soft); }
+.sw-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; width: 32px; height: 32px; flex-shrink: 0; }
+.sw-cell { border-radius: 4px; border: 1px solid rgba(0, 0, 0, 0.08); }
+
+/* 01-07 归档索引编号 */
+.arc-code {
+  width: 26px; height: 26px; border-radius: 7px; flex-shrink: 0;
+  background: var(--primary-soft); color: var(--primary);
+  font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center;
+}
+
+/* 隐私锁屏覆盖层 */
+.lock-overlay {
+  position: fixed; inset: 0; z-index: 500;
+  background: var(--bg-page);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 24px;
+}
+.lock-card {
+  width: 100%; max-width: 340px;
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 18px; padding: 24px 20px; text-align: center;
+  box-shadow: var(--shadow-card);
+}
+.lock-mark {
+  width: 48px; height: 48px; border-radius: 14px; margin: 0 auto 12px;
+  background: var(--primary); color: var(--on-primary); font-size: 20px; font-weight: 600;
+  display: flex; align-items: center; justify-content: center;
+}
 </style>
 </head>
 <body>
 <div class="app">
-  <header class="topbar">
-    <div class="brand">
+  <header class="topbar" id="topbarEl">
+    <div class="brand" id="topLeftBrand">
       <div class="brand-mark" id="brandMark">韩</div>
       <div class="brand-title" id="brandTitle">韩老师的工作台</div>
     </div>
-    <div class="top-right">
+    <div id="topLeftSub" style="display:none;align-items:center;gap:4px">
+      <button class="top-back" onclick="closeSubPage()">
+        <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+        <span>返回</span>
+      </button>
+      <span class="top-sub-title" id="topSubTitle"></span>
+    </div>
+    <div class="top-right" id="topRightDefault">
+      <button class="top-icon-btn" id="topLockBtn" style="display:none" title="立即锁屏" onclick="lockMobileNow()">
+        <svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      </button>
       <button class="theme-btn" onclick="cycleTheme()">
         <span class="dot"></span>
-        <span id="themeName">清雅书院</span>
+        <span id="themeName">极简白</span>
       </button>
     </div>
+    <div class="top-right" id="topRightAction" style="display:none"></div>
   </header>
 
   <main class="main" id="mainView"></main>
 
-  <nav class="tabbar">
+  <nav class="tabbar" id="tabbarEl">
     <button class="tab active" data-tab="home" onclick="switchTab('home')">
       <svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>
       <span>首页</span>
     </button>
-    <button class="tab" data-tab="students" onclick="switchTab('students')">
+    <button class="tab" data-tab="roster" onclick="switchTab('roster')">
       <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 5-6 8-6s6.5 2 8 6"/></svg>
-      <span>学生</span>
+      <span>台账</span>
     </button>
     <button class="tab" data-tab="ai" onclick="switchTab('ai')">
       <span class="tab-ai-pill">AI</span>
       <span>AI 助手</span>
     </button>
-    <button class="tab" data-tab="talks" onclick="switchTab('talks')">
-      <svg viewBox="0 0 24 24"><path d="M21 12a8.5 8.5 0 0 1-12.7 7.4L3 21l1.6-5.3A8.5 8.5 0 1 1 21 12z"/></svg>
-      <span>谈话</span>
-    </button>
-    <button class="tab" data-tab="more" onclick="switchTab('more')">
+    <button class="tab" data-tab="hub" onclick="switchTab('hub')">
       <svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>
-      <span>更多</span>
+      <span>工作</span>
+    </button>
+    <button class="tab" data-tab="me" onclick="switchTab('me')">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>我的</span>
       <span class="tab-badge" id="dirtyBadge" style="display:none"></span>
     </button>
   </nav>
 </div>
 
+<div id="lockOverlay" class="lock-overlay" style="display:none"></div>
 <div id="modalRoot"></div>
 <div id="toastEl" class="toast" style="display:none"></div>
 
@@ -693,17 +876,35 @@ const CryptoEngine = (() => {
     return { envelope: env, payload: JSON.parse(td.decode(plain)) };
   }
 
-  return { encryptPackage, decryptPackage };
+  function sha256Hex(str) {
+    return u8ToHex(sha256(te.encode(String(str || ''))));
+  }
+
+  return { encryptPackage, decryptPackage, sha256Hex };
 })();
 
 /* ============================================================================
-   2. 本地状态存储与工具函数
+   2. 本地状态存储、隐私锁与工具函数
    ============================================================================ */
 const STORAGE_KEY = 'han_mobile_workbench_v1';
+const LOCK_KEY = 'han_mobile_lock_v1';
 const THEMES = [
-  { id: 'academic-blue', name: '清雅书院' },
-  { id: 'warm-brown', name: '暖棕手账' },
-  { id: 'celadon-green', name: '青瓷静谧' }
+  { id: 'apple-light', name: '极简白', desc: '雾白画布与纯黑对比，通透克制', swatches: ['#F5F5F7', '#FFFFFF', '#1D1D1F', '#86868B'] },
+  { id: 'apple-dark', name: '曜石黑', desc: '深邃纯黑与柔白高光，沉静护眼', swatches: ['#000000', '#1C1C1E', '#F5F5F7', '#8E8E93'] }
+];
+function normalizeThemeId(raw) {
+  return (raw === 'apple-dark' || raw === 'dark') ? 'apple-dark' : 'apple-light';
+}
+const EMPLOYED_SET = new Set(['已签约', '升学考研', '出国出境', '考公考编', '自由职业', '自主创业']);
+const EMP_STATUSES = ['待就业', '已签约', '升学考研', '考公考编', '出国出境', '自由职业', '自主创业'];
+const ARCHIVE_CATS = [
+  { code: '01', name: '01-常规工作材料归档', label: '常规工作材料', localOnly: true, desc: '班会、党团、学风、奖助、心理、危机应对、汇报与竞赛' },
+  { code: '02', name: '02-素质能力与学习晋升', label: '素质能力与晋升', localOnly: false, desc: '素能大赛、职称评定、课题研究、培训证书' },
+  { code: '03', name: '03-数据分析', label: '数据分析台账', localOnly: true, desc: '学生信息台账、问卷调研、日常工作台账' },
+  { code: '04', name: '04-小红书运营', label: '小红书运营素材', localOnly: false, desc: '选题库、图文素材、短视频脚本、数据复盘' },
+  { code: '05', name: '05-内容创作', label: '公众号内容创作', localOnly: false, desc: '公众号文章草稿、排版素材、跨平台分发' },
+  { code: '06', name: '06-教学辅助', label: '教学辅助资源', localOnly: false, desc: '创新创业、就业指导、职业生涯规划教案与课件' },
+  { code: '07', name: '07-模板库', label: '文档与脚本模板', localOnly: false, desc: '工作计划、通知模板、批处理脚本' }
 ];
 const RISK_MAP = {
   high: { label: '高危', cls: 'tag-high', daysKey: 'risk_days_high', def: 7 },
@@ -730,38 +931,112 @@ function jsStr(s) {
 
 function defaultState() {
   return {
-    meta: { teacher_name: '韩老师', theme: 'academic-blue', risk_days_high: '7', risk_days_key: '14', risk_days_watch: '30' },
+    meta: { teacher_name: '韩老师', theme: 'apple-light', risk_days_high: '7', risk_days_key: '14', risk_days_watch: '30' },
     students: [],
     deleted_students: [],
     deleted_talks: [],
     deleted_reminders: [],
     deleted_employment: [],
+    deleted_media: [],
+    deleted_links: [],
     talks: [],
     reminders: [],
     employment: [],
+    media_contents: [],
     links: [],
     daily_news: [],
+    read_news_keys: [],
     latest_quiz: null,
+    wrong_questions: [],
+    archive_index: [],
+    archive_memos: [],
     last_sync_at: '',
     pending_changes: 0
   };
 }
 
 let state = loadState();
-if (!Array.isArray(state.deleted_students)) state.deleted_students = [];
-if (!Array.isArray(state.deleted_talks)) state.deleted_talks = [];
-if (!Array.isArray(state.deleted_reminders)) state.deleted_reminders = [];
-if (!Array.isArray(state.deleted_employment)) state.deleted_employment = [];
-let activeTab = 'home';
-let moreSubTab = 'study'; // study | sync
-let studySubTab = 'reminders'; // reminders | news | quiz
+['deleted_students','deleted_talks','deleted_reminders','deleted_employment','deleted_media','deleted_links','media_contents','wrong_questions','archive_index','archive_memos','read_news_keys'].forEach(k => {
+  if (!Array.isArray(state[k])) state[k] = [];
+});
+
+// 手机端隐私密码锁（仅保存在本机，绝不写入同步包）
+function loadMobileLock() {
+  try {
+    const raw = localStorage.getItem(LOCK_KEY) || '';
+    if (raw) return Object.assign({ enabled: false, salt: '', hash: '', hint: '' }, JSON.parse(raw));
+  } catch (e) {}
+  return { enabled: false, salt: '', hash: '', hint: '' };
+}
+function saveMobileLock(cfg) {
+  mobileLockCfg = cfg;
+  try { localStorage.setItem(LOCK_KEY, JSON.stringify(cfg)); } catch (e) {}
+  updateTopbar();
+}
+let mobileLockCfg = loadMobileLock();
+let mobileLocked = !!mobileLockCfg.enabled;
+
+function renderLockScreen() {
+  const el = document.getElementById('lockOverlay');
+  if (!el) return;
+  if (!mobileLocked || !mobileLockCfg.enabled) {
+    el.style.display = 'none';
+    el.innerHTML = '';
+    return;
+  }
+  const name = (state.meta && state.meta.teacher_name) || '韩老师';
+  el.style.display = 'flex';
+  el.innerHTML = `
+    <div class="lock-card">
+      <div class="lock-mark">${esc(name.slice(0, 1) || '韩')}</div>
+      <div style="font-size:17px;font-weight:600;color:var(--text-1)">${esc(name)}的工作台已锁定</div>
+      <div style="font-size:12.5px;color:var(--text-3);margin:6px 0 16px">${mobileLockCfg.hint ? '提示：' + esc(mobileLockCfg.hint) : '请输入本机隐私密码继续使用'}</div>
+      <input id="unlockPwdInput" type="password" class="input" placeholder="输入隐私密码" style="text-align:center;margin-bottom:12px" onkeydown="if(event.key==='Enter')submitMobileUnlock()" />
+      <button class="btn btn-primary btn-block" onclick="submitMobileUnlock()">解锁进入</button>
+    </div>
+  `;
+  setTimeout(() => { const inp = document.getElementById('unlockPwdInput'); if (inp) inp.focus(); }, 60);
+}
+function lockMobileNow() {
+  if (!mobileLockCfg.enabled) return;
+  mobileLocked = true;
+  closeModal();
+  renderLockScreen();
+}
+function submitMobileUnlock() {
+  const inp = document.getElementById('unlockPwdInput');
+  const pwd = inp ? inp.value : '';
+  if (!pwd) { showToast('请输入隐私密码'); return; }
+  const h = CryptoEngine.sha256Hex(mobileLockCfg.salt + ':' + pwd);
+  if (h !== mobileLockCfg.hash) { showToast('隐私密码错误'); if (inp) { inp.value = ''; inp.focus(); } return; }
+  mobileLocked = false;
+  renderLockScreen();
+}
+
+let activeTab = 'home';          // home | roster | ai | hub | me
+let rosterSubTab = 'students';   // students | talks | employment
+let subPage = '';                // '' | reminders | links | news | quiz | media | archive | sync | general_settings | security
 let stuQuery = '';
+let stuClassFilter = '';
 let stuRiskFilter = '';
 let stuBatchMode = false;
 let stuSelectedSet = new Set();
+let talkQuery = '';
+let talkRiskFilter = '';
+let empQuery = '';
+let empStatusFilter = '';
+let empClassFilter = '';
+let remStatusFilter = 'pending'; // pending | done | all
+let linkCatFilter = '';
+let newsTypeFilter = '';
+let quizViewMode = 'daily';      // daily | wrong
+let mediaPlatFilter = '';
+let mediaStatusFilter = '';
+let archiveCatFilter = '';
+let archiveQuery = '';
 let quizAnswers = { single_choice: {}, fill_blank: {}, case_analysis: '', talk_simulation: '' };
 let quizShowAns = false;
-let incomingNativeFile = null; // { name, content } passed from Android "Open with"
+let incomingNativeFile = null;
 
 function hydrateQuizFromState() {
   const qz = state.latest_quiz;
@@ -809,10 +1084,15 @@ function showToast(msg) {
 }
 
 function applyTheme(id) {
-  const found = THEMES.find(t => t.id === id) || THEMES[0];
+  const norm = normalizeThemeId(id);
+  const found = THEMES.find(t => t.id === norm) || THEMES[0];
   document.documentElement.setAttribute('data-theme', found.id);
-  document.getElementById('themeName').textContent = found.name;
+  const tn = document.getElementById('themeName');
+  if (tn) tn.textContent = found.name;
   state.meta.theme = found.id;
+  if (window.AndroidBridge && typeof window.AndroidBridge.setSystemBarDark === 'function') {
+    try { window.AndroidBridge.setSystemBarDark(found.id === 'apple-dark'); } catch (e) {}
+  }
 }
 
 function cycleTheme() {
@@ -882,15 +1162,90 @@ function getTalkReminders() {
 }
 
 /* ============================================================================
-   3. 视图渲染
+   3. 导航系统、顶栏状态与五大核心视图渲染
    ============================================================================ */
+const SUBPAGE_META = {
+  reminders: { title: '提醒与日程', parent: 'hub', actionLabel: '+ 新建', actionFn: 'openReminderModal()' },
+  links: { title: '常用链接入口', parent: 'hub', actionLabel: '+ 新增', actionFn: 'openLinkModal()' },
+  news: { title: '每日时政与思政', parent: 'hub' },
+  quiz: { title: '素能题库与错题本', parent: 'hub' },
+  media: { title: '小红书与公众号', parent: 'hub', actionLabel: '+ 新建', actionFn: 'openMediaModal()' },
+  archive: { title: '01-07 资料归档', parent: 'hub', actionLabel: '+ 备忘', actionFn: 'openArchiveMemoModal()' },
+  sync: { title: '电脑与手机加密同步', parent: 'me' },
+  general_settings: { title: '风格与基础规则', parent: 'me' },
+  security: { title: '本机隐私密码锁', parent: 'me' }
+};
+
+function updateTopbar() {
+  const brandEl = document.getElementById('topLeftBrand');
+  const subEl = document.getElementById('topLeftSub');
+  const subTitle = document.getElementById('topSubTitle');
+  const defRight = document.getElementById('topRightDefault');
+  const actRight = document.getElementById('topRightAction');
+  const lockBtn = document.getElementById('topLockBtn');
+  const tabbar = document.getElementById('tabbarEl');
+
+  if (lockBtn) lockBtn.style.display = mobileLockCfg.enabled ? 'inline-flex' : 'none';
+  const meta = subPage ? SUBPAGE_META[subPage] : null;
+  if (meta) {
+    if (brandEl) brandEl.style.display = 'none';
+    if (subEl) subEl.style.display = 'flex';
+    if (subTitle) subTitle.textContent = meta.title;
+    if (defRight) defRight.style.display = 'none';
+    if (actRight) {
+      if (meta.actionLabel && meta.actionFn) {
+        actRight.style.display = 'flex';
+        actRight.innerHTML = `<button class="btn btn-primary btn-sm" onclick="${meta.actionFn}">${meta.actionLabel}</button>`;
+      } else {
+        actRight.style.display = 'none';
+        actRight.innerHTML = '';
+      }
+    }
+    if (tabbar) tabbar.classList.add('hidden');
+  } else {
+    if (brandEl) brandEl.style.display = 'flex';
+    if (subEl) subEl.style.display = 'none';
+    if (defRight) defRight.style.display = 'flex';
+    if (actRight) { actRight.style.display = 'none'; actRight.innerHTML = ''; }
+    if (tabbar) tabbar.classList.remove('hidden');
+  }
+}
+
+function openSubPage(page) {
+  const meta = SUBPAGE_META[page];
+  if (!meta) return;
+  activeTab = meta.parent;
+  subPage = page;
+  document.querySelectorAll('.tab').forEach(el => {
+    el.classList.toggle('active', el.dataset.tab === activeTab);
+  });
+  render();
+  document.getElementById('mainView').scrollTop = 0;
+}
+
+function closeSubPage() {
+  subPage = '';
+  render();
+  document.getElementById('mainView').scrollTop = 0;
+}
+
 function switchTab(tab) {
-  if (tab === 'study') {
-    moreSubTab = 'study';
-    activeTab = 'more';
+  subPage = '';
+  if (tab === 'students') {
+    activeTab = 'roster';
+    rosterSubTab = 'students';
+  } else if (tab === 'talks') {
+    activeTab = 'roster';
+    rosterSubTab = 'talks';
+  } else if (tab === 'employment') {
+    activeTab = 'roster';
+    rosterSubTab = 'employment';
+  } else if (tab === 'study') {
+    activeTab = 'hub';
+    subPage = 'reminders';
   } else if (tab === 'sync') {
-    moreSubTab = 'sync';
-    activeTab = 'more';
+    activeTab = 'me';
+    subPage = 'sync';
   } else {
     activeTab = tab;
   }
@@ -898,7 +1253,7 @@ function switchTab(tab) {
     el.classList.toggle('active', el.dataset.tab === activeTab);
   });
   render();
-  if (activeTab === 'ai') {
+  if (activeTab === 'ai' && !subPage) {
     scrollAiBottom();
   } else {
     document.getElementById('mainView').scrollTop = 0;
@@ -906,78 +1261,102 @@ function switchTab(tab) {
 }
 
 function render() {
+  updateTopbar();
   const root = document.getElementById('mainView');
-  root.classList.toggle('ai-mode', activeTab === 'ai');
-  if (activeTab === 'home') root.innerHTML = renderHome();
-  else if (activeTab === 'students') root.innerHTML = renderStudents();
-  else if (activeTab === 'ai') root.innerHTML = renderAi();
-  else if (activeTab === 'talks') root.innerHTML = renderTalks();
-  else if (activeTab === 'more') root.innerHTML = renderMore();
-}
+  const isAi = activeTab === 'ai' && !subPage;
+  root.classList.toggle('ai-mode', isAi);
 
-function renderMore() {
-  return `
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">
-      <button class="subtab ${moreSubTab==='study'?'active':''}" onclick="moreSubTab='study';render()">待办与学习</button>
-      <button class="subtab ${moreSubTab==='sync'?'active':''}" onclick="moreSubTab='sync';render()">加密同步与更新${state.pending_changes > 0 ? ' (' + state.pending_changes + ')' : ''}</button>
-    </div>
-    ${moreSubTab === 'study' ? renderStudy() : renderSync()}
-  `;
+  if (subPage) {
+    if (subPage === 'reminders') root.innerHTML = renderRemindersPage();
+    else if (subPage === 'links') root.innerHTML = renderLinksPage();
+    else if (subPage === 'news') root.innerHTML = renderNewsPage();
+    else if (subPage === 'quiz') root.innerHTML = renderQuizPage();
+    else if (subPage === 'media') root.innerHTML = renderMediaPage();
+    else if (subPage === 'archive') root.innerHTML = renderArchivePage();
+    else if (subPage === 'sync') root.innerHTML = renderSync();
+    else if (subPage === 'general_settings') root.innerHTML = renderGeneralSettings();
+    else if (subPage === 'security') root.innerHTML = renderSecurityPage();
+    return;
+  }
+
+  if (activeTab === 'home') root.innerHTML = renderHome();
+  else if (activeTab === 'roster') root.innerHTML = renderRoster();
+  else if (activeTab === 'ai') root.innerHTML = renderAi();
+  else if (activeTab === 'hub') root.innerHTML = renderHub();
+  else if (activeTab === 'me') root.innerHTML = renderMe();
 }
 
 function renderHome() {
-  const h = new Date().getHours();
-  const greet = h < 12 ? '早上好' : h < 18 ? '下午好' : '晚上好';
-  const name = state.meta.teacher_name || '韩老师';
+  const d = new Date();
+  const wk = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][d.getDay()];
+  const dateHeading = `${d.getMonth() + 1}月${d.getDate()}日 · ${wk}`;
   const rems = getTalkReminders();
+  const overdueCnt = rems.filter(r => r.daysLeft < 0).length;
   const pendingTodos = state.reminders.filter(r => !r.is_done);
   const empTotal = state.employment.length;
-  const empDone = state.employment.filter(e => e.status && e.status !== '待就业').length;
-  const empRate = empTotal ? ((empDone / empTotal) * 100).toFixed(1) : '0';
+  const empDone = state.employment.filter(e => EMPLOYED_SET.has(e.status)).length;
+  const empRate = empTotal ? ((empDone / empTotal) * 100).toFixed(1) : '0.0';
 
   const banner = state.students.length === 0 && !state.last_sync_at
-    ? `<div class="sync-banner" onclick="switchTab('sync')">
-         <span>还没有电脑端数据？点这里导入加密同步包 (.wbpkg)</span>
-         <strong>去导入 →</strong>
+    ? `<div class="sync-banner" onclick="openSubPage('sync')">
+         <span>尚未导入电脑工作台数据，点此载入 .wbpkg 同步包</span>
+         <strong>去导入</strong>
        </div>`
     : (state.pending_changes > 0
-      ? `<div class="sync-banner" onclick="switchTab('sync')">
-           <span>手机端有 <strong>${state.pending_changes}</strong> 处新修改待回传电脑</span>
-           <strong>导出回传 →</strong>
+      ? `<div class="sync-banner" onclick="openSubPage('sync')">
+           <span>本机有 <strong class="tabular">${state.pending_changes}</strong> 项新改动待同步回电脑</span>
+           <strong>去同步</strong>
          </div>`
       : '');
 
   return `
     ${banner}
-    <div class="page-h1">${greet}，${esc(name)}</div>
-    <p class="page-sub">${todayStr()} · 离线安全运行${state.last_sync_at ? ' · 上次同步 ' + esc(state.last_sync_at) : ''}</p>
-    <div class="btn-row" style="margin-bottom:14px">
-      <button class="btn btn-primary" onclick="switchTab('ai')">AI 帮我记谈话</button>
-      <button class="btn" onclick="openTalkModal()">+ 手动记谈话</button>
-      <button class="btn" onclick="openReminderModal()">+ 新建待办</button>
+    <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:12px">
+      <div class="page-h1" style="margin:0">${dateHeading}</div>
+      <div style="font-size:12px;color:var(--text-3);display:inline-flex;align-items:center;gap:6px">
+        <span class="dot dot-ok"></span>
+        <span>本地离线存储</span>
+      </div>
     </div>
 
-    <div class="kpi-grid">
-      <div class="kpi" onclick="switchTab('students')">
-        <div class="kpi-label">在籍带班学生</div>
-        <div class="kpi-num tabular">${state.students.length}<span class="kpi-unit">人</span></div>
-        <div class="kpi-sub">谈心谈话 ${state.talks.length} 次</div>
+    <div class="hero-focus">
+      <div class="hero-top-row">
+        <div class="hero-metric" onclick="switchTab('talks')">
+          <div class="hero-m-label">待复谈重点学生</div>
+          <div class="hero-m-val tabular ${overdueCnt ? 'danger' : ''}">${rems.length}<span class="hero-m-unit">人${overdueCnt ? ' · 逾期' + overdueCnt : ''}</span></div>
+        </div>
+        <div class="hero-metric" onclick="openSubPage('reminders')">
+          <div class="hero-m-label">未完成待办</div>
+          <div class="hero-m-val tabular">${pendingTodos.length}<span class="hero-m-unit">条</span></div>
+        </div>
       </div>
-      <div class="kpi" onclick="switchTab('talks')">
-        <div class="kpi-label">重点复谈关注</div>
-        <div class="kpi-num tabular" style="${rems.length ? 'color:var(--danger)' : ''}">${rems.length}<span class="kpi-unit">人</span></div>
-        <div class="kpi-sub">按风险等级倒计时</div>
+      <div class="hero-div"></div>
+      <div class="hero-foot-row" onclick="switchTab('employment')">
+        <span>在籍学生 <strong class="tabular">${state.students.length}</strong> 人 · 谈话 <strong class="tabular">${state.talks.length}</strong> 次</span>
+        <span>毕业落实 <strong class="tabular" style="color:var(--primary)">${empRate}%</strong></span>
       </div>
-      <div class="kpi" onclick="switchTab('study')">
-        <div class="kpi-label">待办提醒</div>
-        <div class="kpi-num tabular">${pendingTodos.length}<span class="kpi-unit">条</span></div>
-        <div class="kpi-sub">勾选后回传自动同步</div>
+      <div class="prog-track" onclick="switchTab('employment')">
+        <div class="prog-fill" style="width:${Math.min(100, Number(empRate))}%"></div>
       </div>
-      <div class="kpi">
-        <div class="kpi-label">毕业落实率</div>
-        <div class="kpi-num tabular">${empRate}<span class="kpi-unit">%</span></div>
-        <div class="kpi-sub">已同步毕业生 ${empTotal} 人</div>
-      </div>
+    </div>
+
+    <div class="quick-strip">
+      <button class="q-tile primary" onclick="switchTab('ai')">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="4"/><path d="M8 9.5h8M8 13h5"/><path d="M9 18l-1.5 3 5-3"/></svg>
+        <span>AI 助手</span>
+      </button>
+      <button class="q-tile" onclick="openTalkModal()">
+        <svg viewBox="0 0 24 24"><path d="M21 12a8.5 8.5 0 0 1-12.7 7.4L3 21l1.6-5.3A8.5 8.5 0 1 1 21 12z"/></svg>
+        <span>记谈话</span>
+      </button>
+      <button class="q-tile" onclick="openReminderModal()">
+        <svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+        <span>建待办</span>
+      </button>
+      <button class="q-tile" onclick="switchTab('ai');setTimeout(aiTriggerFilePick,40)">
+        <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 12 15 15"/></svg>
+        <span>传表导入</span>
+      </button>
     </div>
 
     <div class="card">
@@ -986,16 +1365,16 @@ function renderHome() {
         <button class="link-btn" onclick="switchTab('talks')">查看全部</button>
       </div>
       ${rems.length === 0
-        ? '<div class="empty">暂无待复谈重点学生</div>'
-        : rems.slice(0, 5).map(r => `
+        ? '<div class="empty">当前没有需要复谈的重点关注学生</div>'
+        : rems.slice(0, 4).map(r => `
           <div class="row-item" onclick="openStudentDetail('${jsStr(r.student.student_no)}')">
-            <div>
-              <div style="font-weight:600">${esc(r.student.name)} <span style="font-size:12px;color:var(--text-3);font-weight:400">${esc(r.student.class_name)}</span></div>
-              <div style="font-size:12px;color:var(--text-2);margin-top:2px">上次：${esc(r.lastTalkDate)}${r.lastTopic ? ' · ' + esc(r.lastTopic) : ''}</div>
+            <div style="min-width:0;flex:1">
+              <div style="font-weight:500">${esc(r.student.name)} <span style="font-size:12px;color:var(--text-3);font-weight:400">${esc(r.student.class_name || '')}</span></div>
+              <div style="font-size:12px;color:var(--text-2);margin-top:2px">上次 ${esc(r.lastTalkDate)}${r.lastTopic ? ' · ' + esc(r.lastTopic) : ''}</div>
             </div>
             <div style="text-align:right;flex-shrink:0">
               <span class="tag ${(RISK_MAP[r.student.risk_level]||RISK_MAP.normal).cls}">${(RISK_MAP[r.student.risk_level]||RISK_MAP.normal).label}</span>
-              <div class="tabular" style="font-size:11.5px;margin-top:3px;color:${r.daysLeft<0?'var(--danger)':'var(--text-3)'}">
+              <div class="tabular" style="font-size:11.5px;margin-top:4px;color:${r.daysLeft<0?'var(--danger)':'var(--text-3)'}">
                 ${r.daysLeft < 0 ? '逾期 ' + Math.abs(r.daysLeft) + ' 天' : r.daysLeft === 0 ? '今日复谈' : r.daysLeft + ' 天后'}
               </div>
             </div>
@@ -1005,32 +1384,69 @@ function renderHome() {
 
     <div class="card">
       <div class="card-head">
-        <h2 class="card-title">待办事项</h2>
-        <button class="link-btn" onclick="studySubTab='reminders';switchTab('study')">管理</button>
+        <h2 class="card-title">今日待办</h2>
+        <button class="link-btn" onclick="openSubPage('reminders')">管理</button>
       </div>
       ${pendingTodos.length === 0
-        ? '<div class="empty">暂无未完成待办</div>'
+        ? '<div class="empty">当前没有未完成待办</div>'
         : pendingTodos.slice(0, 4).map(r => `
           <div class="row-item">
             <div style="display:flex;gap:10px;align-items:flex-start;flex:1" onclick="toggleReminder('${jsStr(r.sync_uid)}')">
-              <input type="checkbox" style="margin-top:4px;width:16px;height:16px" />
+              <input type="checkbox" style="margin-top:3px;width:16px;height:16px" />
               <div>
                 <div style="font-size:14px">${esc(r.title)}</div>
-                <div class="tabular" style="font-size:12px;color:var(--text-3)">${esc(r.remind_at)}</div>
+                <div class="tabular" style="font-size:12px;color:var(--text-3);margin-top:2px">${esc(r.remind_at)}</div>
               </div>
             </div>
+            ${r.priority === 'high' ? '<span class="tag tag-high">重要</span>' : ''}
           </div>
         `).join('')}
     </div>
+
+    <div class="sec-label">快捷直达</div>
+    <div class="quick-strip" style="margin-bottom:0">
+      <button class="q-tile" onclick="switchTab('employment')">
+        <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        <span>毕业就业</span>
+      </button>
+      <button class="q-tile" onclick="openSubPage('quiz')">
+        <svg viewBox="0 0 24 24"><path d="M4 5h12a3 3 0 0 1 3 3v12H7a3 3 0 0 0-3 3V5z"/><path d="M8 9h7M8 13h5"/></svg>
+        <span>素能题库</span>
+      </button>
+      <button class="q-tile" onclick="openSubPage('media')">
+        <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+        <span>自媒体</span>
+      </button>
+      <button class="q-tile" onclick="openSubPage('archive')">
+        <svg viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        <span>01-07归档</span>
+      </button>
+    </div>
   `;
+}
+
+function renderRoster() {
+  return `
+    <div class="seg-bar">
+      <button class="seg-btn ${rosterSubTab==='students'?'active':''}" onclick="rosterSubTab='students';render()">学生名单 (${state.students.length})</button>
+      <button class="seg-btn ${rosterSubTab==='talks'?'active':''}" onclick="rosterSubTab='talks';render()">谈心谈话 (${state.talks.length})</button>
+      <button class="seg-btn ${rosterSubTab==='employment'?'active':''}" onclick="rosterSubTab='employment';render()">毕业就业 (${state.employment.length})</button>
+    </div>
+    ${rosterSubTab === 'students' ? renderStudents() : (rosterSubTab === 'talks' ? renderTalks() : renderEmployment())}
+  `;
+}
+
+function getDistinctClasses(list) {
+  return Array.from(new Set((list || []).map(x => String(x.class_name || '').trim()).filter(Boolean))).sort();
 }
 
 function getFilteredStudents() {
   const q = stuQuery.trim().toLowerCase();
   return state.students.filter(s => {
     if (stuRiskFilter && s.risk_level !== stuRiskFilter) return false;
+    if (stuClassFilter && (s.class_name || '') !== stuClassFilter) return false;
     if (!q) return true;
-    return [s.name, s.student_no, s.class_name, s.dorm, s.hometown, s.specialties, s.special_tags]
+    return [s.name, s.student_no, s.class_name, s.dorm, s.hometown, s.specialties, s.special_tags, s.phone]
       .some(v => String(v || '').toLowerCase().includes(q));
   });
 }
@@ -1038,7 +1454,7 @@ function getFilteredStudents() {
 function renderStudentCardsHtml() {
   const list = getFilteredStudents();
   if (list.length === 0) {
-    return '<div class="card empty">暂无匹配的学生。可点击上方「一键导入 / 模板」直接导入 Excel，或在「加密同步」导入电脑同步包。</div>';
+    return '<div class="card empty">暂无匹配学生，可点「导入/模板」或通过「AI 助手」直接传任意 Excel 表格批量导入</div>';
   }
   return list.map(s => {
     const rm = RISK_MAP[s.risk_level] || RISK_MAP.normal;
@@ -1081,55 +1497,70 @@ function onStuSearchInput(val) {
   const el = document.getElementById('stuListContainer');
   if (el) el.innerHTML = renderStudentCardsHtml();
 }
-
-function toggleStuBatchMode() {
-  stuBatchMode = !stuBatchMode;
-  stuSelectedSet.clear();
-  render();
-}
-
-function toggleStuSelect(sno) {
-  if (stuSelectedSet.has(sno)) stuSelectedSet.delete(sno);
-  else stuSelectedSet.add(sno);
-  render();
-}
-
+function toggleStuBatchMode() { stuBatchMode = !stuBatchMode; stuSelectedSet.clear(); render(); }
+function toggleStuSelect(sno) { if (stuSelectedSet.has(sno)) stuSelectedSet.delete(sno); else stuSelectedSet.add(sno); render(); }
 function toggleSelectAllFilteredStudents() {
   const list = getFilteredStudents();
   const allSelected = list.length > 0 && list.every(s => stuSelectedSet.has(s.student_no));
-  if (allSelected) {
-    list.forEach(s => stuSelectedSet.delete(s.student_no));
-  } else {
-    list.forEach(s => stuSelectedSet.add(s.student_no));
-  }
+  list.forEach(s => allSelected ? stuSelectedSet.delete(s.student_no) : stuSelectedSet.add(s.student_no));
   render();
 }
 
 function renderStudents() {
-  const risks = [
-    ['', `全部 (${state.students.length})`],
-    ['high', '高危'],
-    ['key', '重点'],
-    ['watch', '关注'],
-    ['normal', '正常']
-  ];
+  const tot = state.students.length;
+  const cntHigh = state.students.filter(s => s.risk_level === 'high').length;
+  const cntKey = state.students.filter(s => s.risk_level === 'key').length;
+  const cntWatch = state.students.filter(s => s.risk_level === 'watch').length;
+  const cntNorm = tot - cntHigh - cntKey - cntWatch;
+  const classes = getDistinctClasses(state.students);
+  const risks = [['', `全部 (${tot})`], ['high', `高危 ${cntHigh}`], ['key', `重点 ${cntKey}`], ['watch', `关注 ${cntWatch}`], ['normal', `正常 ${cntNorm}`]];
   const filtered = getFilteredStudents();
   const allChecked = filtered.length > 0 && filtered.every(s => stuSelectedSet.has(s.student_no));
+
   return `
+    ${tot > 0 ? `
+      <div class="card" style="padding:12px 16px">
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-2)">
+          <span>风险关注分布</span>
+          <span class="tabular">共 ${tot} 人</span>
+        </div>
+        <div class="stack-bar">
+          ${cntHigh ? `<div class="stack-seg" style="width:${(cntHigh/tot*100).toFixed(1)}%;background:var(--risk-high)"></div>` : ''}
+          ${cntKey ? `<div class="stack-seg" style="width:${(cntKey/tot*100).toFixed(1)}%;background:var(--risk-key)"></div>` : ''}
+          ${cntWatch ? `<div class="stack-seg" style="width:${(cntWatch/tot*100).toFixed(1)}%;background:var(--risk-watch)"></div>` : ''}
+          ${cntNorm ? `<div class="stack-seg" style="width:${(cntNorm/tot*100).toFixed(1)}%;background:var(--risk-normal)"></div>` : ''}
+        </div>
+        <div class="legend-row tabular">
+          <span class="legend-item"><span class="legend-dot" style="background:var(--risk-high)"></span>高危 ${cntHigh}</span>
+          <span class="legend-item"><span class="legend-dot" style="background:var(--risk-key)"></span>重点 ${cntKey}</span>
+          <span class="legend-item"><span class="legend-dot" style="background:var(--risk-watch)"></span>关注 ${cntWatch}</span>
+          <span class="legend-item"><span class="legend-dot" style="background:var(--risk-normal)"></span>正常 ${cntNorm}</span>
+        </div>
+      </div>
+    ` : ''}
+
     <div style="display:flex;gap:8px;margin-bottom:8px">
       <input class="input" placeholder="搜姓名 / 学号 / 班级 / 宿舍" value="${esc(stuQuery)}" oninput="onStuSearchInput(this.value)" />
       <button class="btn btn-primary" style="flex-shrink:0" onclick="openStudentModal()">+ 新增</button>
     </div>
+
+    ${classes.length > 0 ? `
+      <div style="margin-bottom:8px">
+        <select class="select" style="padding:7px 10px;font-size:13px" onchange="stuClassFilter=this.value;render()">
+          <option value="">全部班级 (${classes.length})</option>
+          ${classes.map(c => `<option value="${esc(c)}" ${stuClassFilter===c?'selected':''}>${esc(c)}</option>`).join('')}
+        </select>
+      </div>
+    ` : ''}
+
     <div class="btn-row" style="margin-bottom:8px">
-      <button class="btn btn-sm" style="flex:1" onclick="openStudentImportModal()">一键导入 / Excel 模板</button>
-      ${state.students.length > 0 ? `
-        <button class="btn btn-sm ${stuBatchMode ? 'btn-primary' : ''}" onclick="toggleStuBatchMode()">
-          ${stuBatchMode ? '退出批量' : '批量删除'}
-        </button>
-      ` : ''}
+      <button class="btn btn-sm" style="flex:1" onclick="openStudentImportModal()">导入 / 模板</button>
+      ${tot > 0 ? `<button class="btn btn-sm" onclick="exportStudentsCsv()">导出表格</button>` : ''}
+      ${tot > 0 ? `<button class="btn btn-sm ${stuBatchMode ? 'btn-primary' : ''}" onclick="toggleStuBatchMode()">${stuBatchMode ? '退出批量' : '批量删除'}</button>` : ''}
     </div>
+
     ${stuBatchMode ? `
-      <div class="sync-banner" style="margin-bottom:10px">
+      <div class="sync-banner" style="margin-bottom:8px">
         <button class="link-btn" onclick="toggleSelectAllFilteredStudents()">${allChecked ? '取消全选' : '全选当前 (' + filtered.length + ')'}</button>
         <div style="display:flex;gap:8px;align-items:center">
           <span>已选 ${stuSelectedSet.size} 人</span>
@@ -1137,6 +1568,7 @@ function renderStudents() {
         </div>
       </div>
     ` : ''}
+
     <div class="pills">
       ${risks.map(([k, lbl]) => `<button class="pill ${stuRiskFilter===k?'active':''}" onclick="stuRiskFilter='${k}';render()">${lbl}</button>`).join('')}
     </div>
@@ -1144,23 +1576,77 @@ function renderStudents() {
   `;
 }
 
+function getFilteredTalks() {
+  const q = talkQuery.trim().toLowerCase();
+  return [...state.talks].sort(compareTalksDesc).filter(t => {
+    if (talkRiskFilter && t.risk_level !== talkRiskFilter) return false;
+    if (!q) return true;
+    const stu = state.students.find(s => s.student_no === t.student_no);
+    return [t.student_name, stu && stu.name, t.student_no, t.topic, t.content, t.follow_up]
+      .some(v => String(v || '').toLowerCase().includes(q));
+  });
+}
+
+function onTalkSearchInput(val) {
+  talkQuery = val;
+  const el = document.getElementById('talkListContainer');
+  if (el) el.innerHTML = renderTalkCardsHtml();
+}
+
+function renderTalkCardsHtml() {
+  const talks = getFilteredTalks();
+  if (talks.length === 0) {
+    return '<div class="card empty">暂无匹配的谈心谈话记录</div>';
+  }
+  return talks.map(t => {
+    const stu = state.students.find(s => s.student_no === t.student_no);
+    const rm = RISK_MAP[t.risk_level] || RISK_MAP.normal;
+    return `
+      <div class="card">
+        <div class="stu-top">
+          <div>
+            <span style="font-weight:600">${esc((stu && stu.name) || t.student_name || t.student_no)}</span>
+            <span class="tabular" style="font-size:12px;color:var(--text-3);margin-left:6px">${esc(t.talk_date)} · ${esc(t.method || '面谈')}</span>
+          </div>
+          <span class="tag ${rm.cls}">${rm.label}</span>
+        </div>
+        <div style="font-weight:500;margin-top:8px">${esc(t.topic)}</div>
+        ${t.content ? `<div style="font-size:13px;color:var(--text-2);margin-top:4px;white-space:pre-wrap">${esc(t.content)}</div>` : ''}
+        ${t.follow_up ? `<div style="font-size:12px;color:var(--primary);margin-top:6px">后续跟进：${esc(t.follow_up)}</div>` : ''}
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:8px;border-top:1px solid var(--border)">
+          <span class="tabular" style="font-size:11.5px;color:var(--text-3)">${t.next_talk_date ? '计划复谈：' + esc(t.next_talk_date) : '常规记录'}</span>
+          <div style="display:flex;gap:12px">
+            <button class="link-btn" style="font-size:12.5px" onclick="openTalkModal('','${jsStr(t.sync_uid || '')}')">编辑</button>
+            <button class="link-btn" style="color:var(--danger);font-size:12.5px" onclick="openDeleteTalkConfirm('${jsStr(t.sync_uid || '')}')">删除</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
 function renderTalks() {
   const rems = getTalkReminders();
-  const talks = [...state.talks].sort(compareTalksDesc);
   return `
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-      <div style="font-size:15px;font-weight:600">谈心谈话记录 (${talks.length})</div>
-      <button class="btn btn-primary btn-sm" onclick="openTalkModal()">+ 记一次谈话</button>
+    <div style="display:flex;gap:8px;margin-bottom:8px">
+      <input class="input" placeholder="搜学生 / 谈话主题 / 内容" value="${esc(talkQuery)}" oninput="onTalkSearchInput(this.value)" />
+      <button class="btn btn-primary" style="flex-shrink:0" onclick="openTalkModal()">+ 记谈话</button>
     </div>
 
-    ${rems.length > 0 ? `
+    <div class="pills">
+      ${[['','全部'],['high','高危'],['key','重点'],['watch','关注'],['normal','正常']].map(([k, lbl]) =>
+        `<button class="pill ${talkRiskFilter===k?'active':''}" onclick="talkRiskFilter='${k}';render()">${lbl}</button>`
+      ).join('')}
+    </div>
+
+    ${rems.length > 0 && !talkQuery && !talkRiskFilter ? `
       <div class="card">
-        <div class="card-head"><h2 class="card-title">待复谈提醒 (${rems.length})</h2></div>
-        ${rems.map(r => `
+        <div class="card-head"><h2 class="card-title">待复谈队列 (${rems.length})</h2></div>
+        ${rems.slice(0, 6).map(r => `
           <div class="row-item">
             <div>
-              <div style="font-weight:600">${esc(r.student.name)} <span class="tag ${(RISK_MAP[r.student.risk_level]||RISK_MAP.normal).cls}" style="margin-left:4px">${(RISK_MAP[r.student.risk_level]||RISK_MAP.normal).label}</span></div>
-              <div style="font-size:12px;color:var(--text-2);margin-top:3px">建议复谈：${esc(r.nextDate)}（${r.daysLeft<0?'已逾期 '+Math.abs(r.daysLeft)+' 天':r.daysLeft===0?'今天':r.daysLeft+' 天后'}）</div>
+              <div style="font-weight:500">${esc(r.student.name)} <span class="tag ${(RISK_MAP[r.student.risk_level]||RISK_MAP.normal).cls}" style="margin-left:4px">${(RISK_MAP[r.student.risk_level]||RISK_MAP.normal).label}</span></div>
+              <div class="tabular" style="font-size:12px;color:${r.daysLeft<0?'var(--danger)':'var(--text-2)'};margin-top:3px">建议复谈：${esc(r.nextDate)}（${r.daysLeft<0?'逾期 '+Math.abs(r.daysLeft)+' 天':r.daysLeft===0?'今日':r.daysLeft+' 天后'}）</div>
             </div>
             <button class="btn btn-sm" onclick="openTalkModal('${jsStr(r.student.student_no)}')">去复谈</button>
           </div>
@@ -1168,29 +1654,131 @@ function renderTalks() {
       </div>
     ` : ''}
 
-    ${talks.length === 0
-      ? '<div class="card empty">暂无谈心谈话记录，点右上角「+ 记一次谈话」随时记录走访面谈。</div>'
-      : talks.map(t => {
-          const stu = state.students.find(s => s.student_no === t.student_no);
-          const rm = RISK_MAP[t.risk_level] || RISK_MAP.normal;
-          return `
-            <div class="card">
-              <div class="stu-top">
-                <div>
-                  <span style="font-weight:600">${esc((stu && stu.name) || t.student_name || t.student_no)}</span>
-                  <span class="tabular" style="font-size:12px;color:var(--text-3);margin-left:6px">${esc(t.talk_date)} · ${esc(t.method || '面谈')}</span>
-                </div>
-                <div style="display:flex;align-items:center;gap:6px">
-                  <span class="tag ${rm.cls}">${rm.label}</span>
-                  <button class="link-btn" style="color:var(--danger);font-size:12px" onclick="openDeleteTalkConfirm('${jsStr(t.sync_uid || '')}')">删除</button>
-                </div>
-              </div>
-              <div style="font-weight:500;margin-top:6px">${esc(t.topic)}</div>
-              ${t.content ? `<div style="font-size:13px;color:var(--text-2);margin-top:4px;white-space:pre-wrap">${esc(t.content)}</div>` : ''}
-              ${t.follow_up ? `<div style="font-size:12px;color:var(--primary);margin-top:6px">后续跟进：${esc(t.follow_up)}</div>` : ''}
-            </div>
-          `;
-        }).join('')}
+    <div id="talkListContainer">${renderTalkCardsHtml()}</div>
+  `;
+}
+
+function getFilteredEmployment() {
+  const q = empQuery.trim().toLowerCase();
+  return state.employment.filter(e => {
+    if (empStatusFilter && (e.status || '待就业') !== empStatusFilter) return false;
+    if (empClassFilter && (e.class_name || '') !== empClassFilter) return false;
+    if (!q) return true;
+    return [e.name, e.student_no, e.class_name, e.employer, e.industry, e.city]
+      .some(v => String(v || '').toLowerCase().includes(q));
+  });
+}
+
+function onEmpSearchInput(val) {
+  empQuery = val;
+  const el = document.getElementById('empListContainer');
+  if (el) el.innerHTML = renderEmploymentCardsHtml();
+}
+
+function empStatusTagCls(st) {
+  if (st === '待就业' || !st) return 'tag-key';
+  if (st === '已签约' || st === '升学考研') return 'tag-normal';
+  return 'tag-watch';
+}
+
+function renderEmploymentCardsHtml() {
+  const list = getFilteredEmployment();
+  if (list.length === 0) {
+    return '<div class="card empty">暂无毕业就业记录，可点「+ 新增」或通过「AI 助手」直接传就业统计 Excel 一键导入</div>';
+  }
+  return list.map(e => `
+    <div class="card">
+      <div class="stu-top">
+        <div>
+          <span style="font-weight:600">${esc(e.name)}</span>
+          ${e.student_no ? `<span class="stu-no tabular">${esc(e.student_no)}</span>` : ''}
+        </div>
+        <span class="tag ${empStatusTagCls(e.status)}">${esc(e.status || '待就业')}</span>
+      </div>
+      <div class="stu-meta">${esc(e.class_name || '未分班')}${e.major ? ' · ' + esc(e.major) : ''}</div>
+      ${(e.employer || e.city || e.salary) ? `
+        <div style="font-size:13px;color:var(--text-1);margin-top:6px">
+          ${esc(e.employer || '单位未填')}${e.city ? ' · ' + esc(e.city) : ''}${Number(e.salary) > 0 ? ` · <span class="tabular" style="color:var(--primary)">${Number(e.salary)}元/月</span>` : ''}
+        </div>
+      ` : ''}
+      ${e.notes ? `<div style="font-size:12px;color:var(--text-3);margin-top:4px">${esc(e.notes)}</div>` : ''}
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:8px;border-top:1px solid var(--border)">
+        <div>${e.contact ? `<a class="tel-btn" href="tel:${esc(e.contact)}">拨打 ${esc(e.contact)}</a>` : '<span style="font-size:12px;color:var(--text-3)">无联系方式</span>'}</div>
+        <div style="display:flex;gap:12px">
+          <button class="link-btn" style="font-size:12.5px" onclick="openEmploymentModal('${jsStr(e.sync_uid || '')}')">编辑</button>
+          <button class="link-btn" style="color:var(--danger);font-size:12.5px" onclick="openDeleteEmploymentConfirm('${jsStr(e.sync_uid || '')}')">删除</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderEmployment() {
+  const all = state.employment;
+  const total = all.length;
+  const done = all.filter(e => EMPLOYED_SET.has(e.status)).length;
+  const pending = total - done;
+  const rate = total ? ((done / total) * 100).toFixed(1) : '0.0';
+  const salaries = all.map(e => Number(e.salary || 0)).filter(n => n > 0);
+  const avgSal = salaries.length ? Math.round(salaries.reduce((a, b) => a + b, 0) / salaries.length) : 0;
+  const classes = getDistinctClasses(all);
+
+  const cSigned = all.filter(e => e.status === '已签约').length;
+  const cGrad = all.filter(e => e.status === '升学考研').length;
+  const cOther = done - cSigned - cGrad;
+
+  return `
+    <div class="hero-focus">
+      <div class="hero-top-row">
+        <div>
+          <div class="hero-m-label">毕业去向落实率</div>
+          <div class="hero-m-val tabular" style="color:var(--primary)">${rate}<span class="hero-m-unit">%</span></div>
+        </div>
+        <div>
+          <div class="hero-m-label">平均月薪（已填报）</div>
+          <div class="hero-m-val tabular">${avgSal ? avgSal : '-'}<span class="hero-m-unit">${avgSal ? '元' : ''}</span></div>
+        </div>
+      </div>
+      <div class="hero-div"></div>
+      <div class="stack-bar">
+        ${total && cSigned ? `<div class="stack-seg" style="width:${(cSigned/total*100).toFixed(1)}%;background:var(--risk-high)"></div>` : ''}
+        ${total && cGrad ? `<div class="stack-seg" style="width:${(cGrad/total*100).toFixed(1)}%;background:var(--risk-key)"></div>` : ''}
+        ${total && cOther ? `<div class="stack-seg" style="width:${(cOther/total*100).toFixed(1)}%;background:var(--risk-watch)"></div>` : ''}
+        ${total && pending ? `<div class="stack-seg" style="width:${(pending/total*100).toFixed(1)}%;background:var(--risk-normal)"></div>` : ''}
+      </div>
+      <div class="legend-row tabular">
+        <span class="legend-item"><span class="legend-dot" style="background:var(--risk-high)"></span>已签约 ${cSigned}</span>
+        <span class="legend-item"><span class="legend-dot" style="background:var(--risk-key)"></span>升学 ${cGrad}</span>
+        <span class="legend-item"><span class="legend-dot" style="background:var(--risk-watch)"></span>其他落实 ${cOther}</span>
+        <span class="legend-item"><span class="legend-dot" style="background:var(--risk-normal)"></span>待就业 ${pending}</span>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:8px;margin-bottom:8px">
+      <input class="input" placeholder="搜姓名 / 学号 / 单位 / 城市" value="${esc(empQuery)}" oninput="onEmpSearchInput(this.value)" />
+      <button class="btn btn-primary" style="flex-shrink:0" onclick="openEmploymentModal()">+ 新增</button>
+    </div>
+
+    ${classes.length > 0 ? `
+      <div style="margin-bottom:8px">
+        <select class="select" style="padding:7px 10px;font-size:13px" onchange="empClassFilter=this.value;render()">
+          <option value="">全部班级 (${classes.length})</option>
+          ${classes.map(c => `<option value="${esc(c)}" ${empClassFilter===c?'selected':''}>${esc(c)}</option>`).join('')}
+        </select>
+      </div>
+    ` : ''}
+
+    <div class="btn-row" style="margin-bottom:8px">
+      <button class="btn btn-sm" style="flex:1" onclick="switchTab('ai');setTimeout(aiTriggerFilePick,40)">AI 传就业表一键导入</button>
+      ${total > 0 ? `<button class="btn btn-sm" onclick="exportEmploymentCsv()">导出表格</button>` : ''}
+    </div>
+
+    <div class="pills">
+      <button class="pill ${empStatusFilter===''?'active':''}" onclick="empStatusFilter='';render()">全部 (${total})</button>
+      ${EMP_STATUSES.map(st => `<button class="pill ${empStatusFilter===st?'active':''}" onclick="empStatusFilter='${st}';render()">${st}</button>`).join('')}
+    </div>
+
+    <div id="empListContainer">${renderEmploymentCardsHtml()}</div>
   `;
 }
 
@@ -1203,85 +1791,263 @@ function repeatLabelCn(t) {
   return ({ daily: '每天', weekly: '每周', monthly: '每月' })[t] || '';
 }
 
-function renderStudy() {
-  const tabs = `
-    <div class="subtabs">
-      <button class="subtab ${studySubTab==='reminders'?'active':''}" onclick="studySubTab='reminders';render()">待办提醒</button>
-      <button class="subtab ${studySubTab==='news'?'active':''}" onclick="studySubTab='news';render()">时政思政</button>
-      <button class="subtab ${studySubTab==='quiz'?'active':''}" onclick="studySubTab='quiz';render()">素能刷题</button>
+function renderHub() {
+  const pendingTodos = state.reminders.filter(r => !r.is_done).length;
+  const newsCnt = (state.daily_news || []).length;
+  const wrongCnt = (state.wrong_questions || []).length;
+  const mediaCnt = (state.media_contents || []).length;
+  const arcCnt = (state.archive_index || []).length + (state.archive_memos || []).length;
+  const chev = `<svg class="menu-chev" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>`;
+
+  return `
+    <div class="sec-label">日常工具与学习</div>
+    <div class="menu-group">
+      <button class="menu-row" onclick="openSubPage('reminders')">
+        <span class="menu-ico"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></span>
+        <div class="menu-body">
+          <div class="menu-name">提醒与日程</div>
+          <div class="menu-desc">周期重复待办、优先级与系统推送归档</div>
+        </div>
+        <span class="menu-meta tabular">${pendingTodos} 待办</span>
+        ${chev}
+      </button>
+      <button class="menu-row" onclick="openSubPage('links')">
+        <span class="menu-ico"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span>
+        <div class="menu-body">
+          <div class="menu-name">常用链接入口</div>
+          <div class="menu-desc">ima 知识库、学习强国、教务与学工快捷入口</div>
+        </div>
+        <span class="menu-meta tabular">${state.links.length} 个</span>
+        ${chev}
+      </button>
+      <button class="menu-row" onclick="openSubPage('news')">
+        <span class="menu-ico"><svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span>
+        <div class="menu-body">
+          <div class="menu-name">每日时政与思政</div>
+          <div class="menu-desc">离线阅读热点摘要与辅导员工作切入点</div>
+        </div>
+        <span class="menu-meta tabular">${newsCnt} 篇</span>
+        ${chev}
+      </button>
+      <button class="menu-row" onclick="openSubPage('quiz')">
+        <span class="menu-ico"><svg viewBox="0 0 24 24"><path d="M4 5h12a3 3 0 0 1 3 3v12H7a3 3 0 0 0-3 3V5z"/><path d="M8 9h7M8 13h5"/></svg></span>
+        <div class="menu-body">
+          <div class="menu-name">素能大赛题库与错题本</div>
+          <div class="menu-desc">通勤离线刷题、交卷评分与错题收藏复习</div>
+        </div>
+        <span class="menu-meta tabular">错题 ${wrongCnt}</span>
+        ${chev}
+      </button>
+    </div>
+
+    <div class="sec-label">内容运营与资料归档</div>
+    <div class="menu-group">
+      <button class="menu-row" onclick="openSubPage('media')">
+        <span class="menu-ico"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></span>
+        <div class="menu-body">
+          <div class="menu-name">小红书与公众号运营</div>
+          <div class="menu-desc">选题草稿管理、阅读涨粉数据与手机 AI 写作</div>
+        </div>
+        <span class="menu-meta tabular">${mediaCnt} 篇</span>
+        ${chev}
+      </button>
+      <button class="menu-row" onclick="openSubPage('archive')">
+        <span class="menu-ico"><svg viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span>
+        <div class="menu-body">
+          <div class="menu-name">01-07 资料归档目录</div>
+          <div class="menu-desc">检索电脑归档文件索引与记录手机待归档备忘</div>
+        </div>
+        <span class="menu-meta tabular">${arcCnt} 项</span>
+        ${chev}
+      </button>
     </div>
   `;
-  if (studySubTab === 'reminders') {
-    const sorted = [...state.reminders].sort((a, b) => (a.is_done - b.is_done) || (a.remind_at || '').localeCompare(b.remind_at || ''));
-    const sysPushCnt = state.reminders.filter(r => !r.is_done && isSystemPushReminder(r)).length;
-    return `
-      ${tabs}
-      <div class="btn-row" style="margin-bottom:12px">
-        <button class="btn btn-primary" style="flex:1" onclick="openReminderModal()">+ 新建待办提醒</button>
-        ${sysPushCnt > 0 ? `<button class="btn btn-sm" onclick="archiveMobileSystemPushes()">归档推送 (${sysPushCnt})</button>` : ''}
+}
+
+function renderRemindersPage() {
+  const all = [...state.reminders].sort((a, b) => (a.is_done - b.is_done) || (a.remind_at || '').localeCompare(b.remind_at || ''));
+  const pendingCnt = all.filter(r => !r.is_done).length;
+  const doneCnt = all.length - pendingCnt;
+  const list = remStatusFilter === 'pending' ? all.filter(r => !r.is_done) : (remStatusFilter === 'done' ? all.filter(r => r.is_done) : all);
+  const sysPushCnt = all.filter(r => !r.is_done && isSystemPushReminder(r)).length;
+  const priMap = { high: ['重要', 'tag-high'], normal: ['普通', 'tag-watch'], low: ['一般', 'tag-normal'] };
+
+  return `
+    <div class="seg-bar">
+      <button class="seg-btn ${remStatusFilter==='pending'?'active':''}" onclick="remStatusFilter='pending';render()">未完成 (${pendingCnt})</button>
+      <button class="seg-btn ${remStatusFilter==='done'?'active':''}" onclick="remStatusFilter='done';render()">已完成 (${doneCnt})</button>
+      <button class="seg-btn ${remStatusFilter==='all'?'active':''}" onclick="remStatusFilter='all';render()">全部 (${all.length})</button>
+    </div>
+    ${sysPushCnt > 0 ? `
+      <div class="sync-banner" onclick="archiveMobileSystemPushes()">
+        <span>有 ${sysPushCnt} 条每日热点/题库系统推送未归档</span>
+        <strong>一键归档</strong>
       </div>
-      <div class="card">
-        ${sorted.length === 0
-          ? '<div class="empty">暂无待办事项</div>'
-          : sorted.map(r => {
-            const repLbl = repeatLabelCn(r.repeat_type);
-            return `
+    ` : ''}
+    <div class="card">
+      ${list.length === 0
+        ? '<div class="empty">当前分类下暂无待办提醒</div>'
+        : list.map(r => {
+          const repLbl = repeatLabelCn(r.repeat_type);
+          const pm = priMap[r.priority || 'normal'] || priMap.normal;
+          return `
             <div class="row-item">
               <div style="display:flex;gap:10px;align-items:flex-start;flex:1" onclick="toggleReminder('${jsStr(r.sync_uid)}')">
-                <input type="checkbox" ${r.is_done ? 'checked' : ''} style="margin-top:4px;width:16px;height:16px" />
-                <div style="${r.is_done ? 'opacity:0.55;text-decoration:line-through' : ''}">
-                  <div style="font-size:14px;font-weight:500">${esc(r.title)}${repLbl ? ` <span class="tag tag-watch" style="margin-left:4px">${repLbl}</span>` : ''}</div>
+                <input type="checkbox" ${r.is_done ? 'checked' : ''} style="margin-top:3px;width:16px;height:16px" />
+                <div style="${r.is_done ? 'opacity:0.55;text-decoration:line-through' : ''};min-width:0;flex:1">
+                  <div style="font-size:14px;font-weight:500">
+                    ${esc(r.title)}
+                    ${r.priority === 'high' ? `<span class="tag ${pm[1]}" style="margin-left:4px">${pm[0]}</span>` : ''}
+                    ${repLbl ? `<span class="tag tag-watch" style="margin-left:4px">${repLbl}</span>` : ''}
+                  </div>
                   ${r.content ? `<div style="font-size:12.5px;color:var(--text-2);margin-top:2px">${esc(r.content)}</div>` : ''}
-                  <div class="tabular" style="font-size:11.5px;color:var(--primary);margin-top:3px">${esc(r.remind_at)}</div>
+                  <div class="tabular" style="font-size:11.5px;color:var(--primary);margin-top:4px">${esc(r.remind_at)}</div>
                 </div>
               </div>
-              <button class="link-btn" style="color:var(--danger);font-size:12px;flex-shrink:0" onclick="openDeleteReminderConfirm('${jsStr(r.sync_uid)}')">删除</button>
+              <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end;flex-shrink:0">
+                <button class="link-btn" style="font-size:12px" onclick="openReminderModal('${jsStr(r.sync_uid)}')">编辑</button>
+                <button class="link-btn" style="color:var(--danger);font-size:12px" onclick="openDeleteReminderConfirm('${jsStr(r.sync_uid)}')">删除</button>
+              </div>
             </div>
           `;
-          }).join('')}
+        }).join('')}
+    </div>
+  `;
+}
+
+function renderLinksPage() {
+  const all = state.links || [];
+  const cats = Array.from(new Set(all.map(l => l.category || '常用工具')));
+  const list = linkCatFilter ? all.filter(l => (l.category || '常用工具') === linkCatFilter) : all;
+
+  return `
+    ${cats.length > 1 ? `
+      <div class="pills" style="margin-top:0">
+        <button class="pill ${linkCatFilter===''?'active':''}" onclick="linkCatFilter='';render()">全部 (${all.length})</button>
+        ${cats.map(c => `<button class="pill ${linkCatFilter===c?'active':''}" onclick="linkCatFilter='${jsStr(c)}';render()">${esc(c)}</button>`).join('')}
       </div>
-    `;
-  }
-  if (studySubTab === 'news') {
-    const news = state.daily_news || [];
-    return `
-      ${tabs}
-      ${news.length === 0
-        ? '<div class="card empty">暂无已同步的时政热点。请从电脑端导出最新加密同步包导入即可离线阅读。</div>'
-        : news.map(n => `
-          <div class="card">
-            <div style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px">
+    ` : ''}
+    ${all.length === 0 ? `
+      <div class="card empty">
+        <div style="margin-bottom:12px">暂无常用链接，可从电脑同步或一键载入常用辅导员入口</div>
+        <button class="btn btn-primary btn-sm" onclick="seedDefaultLinks()">导入推荐常用链接</button>
+      </div>
+    ` : list.map(lk => `
+      <div class="card">
+        <div class="stu-top">
+          <div style="min-width:0;flex:1">
+            <div style="font-size:14.5px;font-weight:600">${esc(lk.title)}</div>
+            <div style="font-size:12px;color:var(--text-3);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(lk.url)}</div>
+          </div>
+          <span class="tag tag-watch">${esc(lk.category || '常用工具')}</span>
+        </div>
+        ${lk.description ? `<div style="font-size:12.5px;color:var(--text-2);margin-top:6px">${esc(lk.description)}</div>` : ''}
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:8px;border-top:1px solid var(--border)">
+          <a class="tel-btn solid" href="${esc(lk.url)}" target="_blank" rel="noopener">打开链接</a>
+          <div style="display:flex;gap:12px">
+            <button class="link-btn" style="font-size:12.5px" onclick="openLinkModal('${jsStr(lk.url)}')">编辑</button>
+            <button class="link-btn" style="color:var(--danger);font-size:12.5px" onclick="deleteMobileLink('${jsStr(lk.url)}')">删除</button>
+          </div>
+        </div>
+      </div>
+    `).join('')}
+  `;
+}
+
+function newsReadKey(n) {
+  return `${n.push_date || ''}|${n.title || ''}`;
+}
+
+function renderNewsPage() {
+  const all = state.daily_news || [];
+  const list = newsTypeFilter ? all.filter(n => n.news_type === newsTypeFilter) : all;
+  const readSet = new Set(state.read_news_keys || []);
+
+  return `
+    <div class="seg-bar">
+      <button class="seg-btn ${newsTypeFilter===''?'active':''}" onclick="newsTypeFilter='';render()">全部 (${all.length})</button>
+      <button class="seg-btn ${newsTypeFilter==='news'?'active':''}" onclick="newsTypeFilter='news';render()">时政热点</button>
+      <button class="seg-btn ${newsTypeFilter==='ideology'?'active':''}" onclick="newsTypeFilter='ideology';render()">思政学习</button>
+    </div>
+    ${list.length === 0
+      ? '<div class="card empty">暂无已同步的时政与思政内容，从电脑端导出加密同步包导入后即可离线阅读</div>'
+      : list.map(n => {
+        const rk = newsReadKey(n);
+        const isRead = readSet.has(rk);
+        return `
+          <div class="card" style="${isRead ? 'opacity:0.78' : ''}">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
               <span class="tag ${n.news_type==='ideology'?'tag-watch':'tag-normal'}">${n.news_type==='ideology'?'思政学习':'时政热点'}</span>
-              <span style="font-size:11.5px;color:var(--text-3)">${esc(n.source_name || '')} ${esc(n.push_date || '')}</span>
+              <span class="tabular" style="font-size:11.5px;color:var(--text-3)">${esc(n.source_name || '')} ${esc(n.push_date || '')}</span>
             </div>
             <div style="font-size:14.5px;font-weight:600;line-height:1.45">${esc(n.title)}</div>
-            <div style="font-size:13px;color:var(--text-2);margin-top:6px">${esc(n.summary || '')}</div>
-            ${n.counselor_angle ? `<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--primary-soft);color:var(--primary);font-size:12.5px">切入点：${esc(n.counselor_angle)}</div>` : ''}
+            <div style="font-size:13px;color:var(--text-2);margin-top:6px;line-height:1.6">${esc(n.summary || '')}</div>
+            ${n.counselor_angle ? `<div style="margin-top:10px;padding:8px 12px;border-radius:8px;background:var(--primary-soft);color:var(--primary);font-size:12.5px">工作切入点：${esc(n.counselor_angle)}</div>` : ''}
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:8px;border-top:1px solid var(--border)">
+              <button class="link-btn" style="font-size:12.5px;color:${isRead?'var(--text-3)':'var(--primary)'}" onclick="toggleNewsRead('${jsStr(rk)}')">${isRead ? '已读（点此取消）' : '标记已读'}</button>
+              ${n.source_url ? `<a class="link-btn" style="font-size:12.5px;text-decoration:none" href="${esc(n.source_url)}" target="_blank" rel="noopener">查看原文</a>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('')}
+  `;
+}
+
+function renderQuizPage() {
+  const wrongList = state.wrong_questions || [];
+  const seg = `
+    <div class="seg-bar cols-2">
+      <button class="seg-btn ${quizViewMode==='daily'?'active':''}" onclick="quizViewMode='daily';render()">每日一练</button>
+      <button class="seg-btn ${quizViewMode==='wrong'?'active':''}" onclick="quizViewMode='wrong';render()">错题本 (${wrongList.length})</button>
+    </div>
+  `;
+
+  if (quizViewMode === 'wrong') {
+    const typeLbl = { single_choice: '单选', fill_blank: '填空', case_analysis: '案例', talk_simulation: '谈话模拟' };
+    return `
+      ${seg}
+      ${wrongList.length === 0
+        ? '<div class="card empty">错题本为空，刷题时点击题目下方「收入错题本」即可随时复习</div>'
+        : wrongList.map((w, idx) => `
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+              <span class="tag tag-key">${typeLbl[w.q_type] || '练习'}</span>
+              <button class="link-btn" style="color:var(--danger);font-size:12px" onclick="removeWrongQuestion(${idx})">移出错题本</button>
+            </div>
+            <div style="font-weight:500;line-height:1.5">${esc(w.question)}</div>
+            ${Array.isArray(w.options) && w.options.length ? `<div style="font-size:12.5px;color:var(--text-2);margin-top:6px">${w.options.map(o => `<div>${esc(o)}</div>`).join('')}</div>` : ''}
+            <div class="ans-box">
+              <strong>参考答案：${esc(w.answer || '见解析')}</strong>${w.my_answer ? `（当时作答：${esc(w.my_answer)}）` : ''}\n${esc(w.analysis || '')}
+            </div>
           </div>
         `).join('')}
     `;
   }
-  // 离线素能刷题
+
   const qz = state.latest_quiz;
   if (!qz || !qz.payload) {
-    return `${tabs}<div class="card empty">暂无已同步的素能题库。请从电脑端导出加密同步包导入，即可通勤离线刷题。</div>`;
+    return `${seg}<div class="card empty">暂无已同步的素能题库，从电脑端导出加密同步包导入即可通勤离线刷题</div>`;
   }
   const p = qz.payload;
   const singles = p.single_choice || [];
   const fills = p.fill_blank || [];
+  const wrongSet = new Set(wrongList.map(w => w.question));
+
   return `
-    ${tabs}
+    ${seg}
     <div class="card">
       <div class="card-head">
         <div>
           <h2 class="card-title">${esc(qz.title || '素能大赛每日一练')}</h2>
-          ${Number(qz.score) >= 0 ? `<div style="font-size:12px;color:var(--ok);margin-top:2px">客观题得分：${Number(qz.score)} 分</div>` : ''}
+          ${Number(qz.score) >= 0 ? `<div class="tabular" style="font-size:12px;color:var(--ok);margin-top:2px">客观题得分：${Number(qz.score)} 分</div>` : ''}
         </div>
         <button class="btn btn-sm btn-primary" onclick="gradeQuiz()">交卷看解析</button>
       </div>
+
       <div style="font-size:13px;font-weight:600;color:var(--primary);margin-bottom:6px">一、单项选择题 (${singles.length})</div>
       ${singles.map((q, i) => {
         const my = quizAnswers.single_choice[String(i)] || '';
+        const saved = wrongSet.has(q.question);
         return `
           <div class="q-box">
             <div style="font-weight:500">${i+1}. ${esc(q.question)}</div>
@@ -1289,33 +2055,350 @@ function renderStudy() {
               const code = String(opt || '').trim().slice(0, 1).toUpperCase();
               return `<div class="q-opt ${my===code?'selected':''}" onclick="pickSingle(${i},'${jsStr(code)}')">${esc(opt)}</div>`;
             }).join('')}
-            ${quizShowAns ? `<div class="ans-box"><strong>答案：${esc(q.answer)}</strong> ${my ? (my===q.answer.slice(0,1)?'（答对）':'（你选 '+esc(my)+'）') : ''}\n解析：${esc(q.analysis||'')}</div>` : ''}
+            ${quizShowAns ? `
+              <div class="ans-box"><strong>答案：${esc(q.answer)}</strong> ${my ? (my===String(q.answer||'').slice(0,1)?'（答对）':'（你选 '+esc(my)+'）') : ''}\n解析：${esc(q.analysis||'')}</div>
+              <div style="margin-top:6px;text-align:right">
+                <button class="link-btn" style="font-size:12px" onclick="collectWrongFromQuiz('single_choice',${i})">${saved ? '已在错题本' : '+ 收入错题本'}</button>
+              </div>
+            ` : ''}
           </div>
         `;
       }).join('')}
 
       <div style="font-size:13px;font-weight:600;color:var(--primary);margin:14px 0 6px">二、填空题 (${fills.length})</div>
-      ${fills.map((q, i) => `
-        <div class="q-box">
-          <div style="font-weight:500">${i+1}. ${esc(q.question)}</div>
-          <input class="input" style="margin-top:6px" placeholder="输入填空答案" value="${esc(quizAnswers.fill_blank[String(i)]||'')}" oninput="updateFillAnswer('${i}',this.value)" />
-          ${quizShowAns ? `<div class="ans-box"><strong>参考答案：${esc(q.answer)}</strong>\n解析：${esc(q.analysis||'')}</div>` : ''}
-        </div>
-      `).join('')}
+      ${fills.map((q, i) => {
+        const saved = wrongSet.has(q.question);
+        return `
+          <div class="q-box">
+            <div style="font-weight:500">${i+1}. ${esc(q.question)}</div>
+            <input class="input" style="margin-top:6px" placeholder="输入填空答案" value="${esc(quizAnswers.fill_blank[String(i)]||'')}" oninput="updateFillAnswer('${i}',this.value)" />
+            ${quizShowAns ? `
+              <div class="ans-box"><strong>参考答案：${esc(q.answer)}</strong>\n解析：${esc(q.analysis||'')}</div>
+              <div style="margin-top:6px;text-align:right">
+                <button class="link-btn" style="font-size:12px" onclick="collectWrongFromQuiz('fill_blank',${i})">${saved ? '已在错题本' : '+ 收入错题本'}</button>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('')}
 
       ${p.case_analysis ? `
         <div style="font-size:13px;font-weight:600;color:var(--primary);margin:14px 0 6px">三、案例分析</div>
         <div style="font-size:13.5px;margin-bottom:8px">${esc(p.case_analysis.question)}</div>
-        <textarea class="textarea" placeholder="写下你的破题思路..." oninput="updateSubjAnswer('case_analysis',this.value)">${esc(quizAnswers.case_analysis)}</textarea>
+        <textarea class="textarea" placeholder="写下你的破题思路" oninput="updateSubjAnswer('case_analysis',this.value)">${esc(quizAnswers.case_analysis)}</textarea>
         ${quizShowAns ? `<div class="ans-box">${esc(p.case_analysis.analysis)}</div>` : ''}
       ` : ''}
 
       ${p.talk_simulation ? `
         <div style="font-size:13px;font-weight:600;color:var(--primary);margin:14px 0 6px">四、谈心谈话情景模拟</div>
         <div style="font-size:13.5px;margin-bottom:8px">${esc(p.talk_simulation.question)}</div>
-        <textarea class="textarea" placeholder="写下你的谈话话术与策略..." oninput="updateSubjAnswer('talk_simulation',this.value)">${esc(quizAnswers.talk_simulation)}</textarea>
+        <textarea class="textarea" placeholder="写下你的谈话话术与策略" oninput="updateSubjAnswer('talk_simulation',this.value)">${esc(quizAnswers.talk_simulation)}</textarea>
         ${quizShowAns ? `<div class="ans-box">${esc(p.talk_simulation.analysis)}</div>` : ''}
       ` : ''}
+    </div>
+  `;
+}
+
+function renderMediaPage() {
+  const all = state.media_contents || [];
+  const views = all.reduce((s, x) => s + Number(x.views || 0), 0);
+  const engage = all.reduce((s, x) => s + Number(x.likes || 0) + Number(x.collects || 0), 0);
+  const fans = all.reduce((s, x) => s + Number(x.fans_gained || 0), 0);
+  const stLabels = { idea: ['选题', 'tag-watch'], draft: ['草稿', 'tag-key'], scheduled: ['排期', 'tag-watch'], published: ['已发布', 'tag-normal'] };
+  const list = all.filter(m => {
+    if (mediaPlatFilter && m.platform !== mediaPlatFilter) return false;
+    if (mediaStatusFilter && m.status !== mediaStatusFilter) return false;
+    return true;
+  });
+
+  return `
+    <div class="hero-focus">
+      <div class="hero-top-row">
+        <div>
+          <div class="hero-m-label">总阅读 / 曝光</div>
+          <div class="hero-m-val tabular">${views}</div>
+        </div>
+        <div>
+          <div class="hero-m-label">累计涨粉</div>
+          <div class="hero-m-val tabular" style="color:var(--primary)">${fans}<span class="hero-m-unit">人</span></div>
+        </div>
+      </div>
+      <div class="hero-div"></div>
+      <div class="hero-foot-row" style="margin-bottom:0">
+        <span>内容 <strong class="tabular">${all.length}</strong> 篇（已发 ${all.filter(x => x.status==='published').length}）</span>
+        <span>赞藏合计 <strong class="tabular">${engage}</strong></span>
+      </div>
+    </div>
+
+    <div class="btn-row" style="margin-bottom:10px">
+      <button class="btn btn-primary btn-sm" style="flex:1" onclick="openMediaAiModal()">AI 创作选题 / 标题 / 初稿</button>
+      <button class="btn btn-sm" onclick="openMediaModal()">+ 手动新建</button>
+    </div>
+
+    <div class="seg-bar">
+      <button class="seg-btn ${mediaPlatFilter===''?'active':''}" onclick="mediaPlatFilter='';render()">全部平台</button>
+      <button class="seg-btn ${mediaPlatFilter==='xiaohongshu'?'active':''}" onclick="mediaPlatFilter='xiaohongshu';render()">小红书</button>
+      <button class="seg-btn ${mediaPlatFilter==='wechat'?'active':''}" onclick="mediaPlatFilter='wechat';render()">公众号</button>
+    </div>
+
+    <div class="pills" style="margin-top:0">
+      ${[['','全部状态'],['idea','选题'],['draft','草稿'],['scheduled','排期'],['published','已发布']].map(([k, lbl]) =>
+        `<button class="pill ${mediaStatusFilter===k?'active':''}" onclick="mediaStatusFilter='${k}';render()">${lbl}</button>`
+      ).join('')}
+    </div>
+
+    ${list.length === 0
+      ? '<div class="card empty">暂无自媒体内容，点上方「AI 创作」或「+ 手动新建」开始记录选题与草稿</div>'
+      : list.map(m => {
+        const sm = stLabels[m.status || 'idea'] || stLabels.idea;
+        return `
+          <div class="card">
+            <div class="stu-top">
+              <div style="display:flex;align-items:center;gap:6px">
+                <span class="tag ${m.platform==='wechat'?'tag-normal':'tag-high'}">${m.platform==='wechat'?'公众号':'小红书'}</span>
+                <span class="tag ${sm[1]}">${sm[0]}</span>
+              </div>
+              <span class="tabular" style="font-size:11.5px;color:var(--text-3)">${esc(m.publish_date || (m.updated_at||'').slice(0,10))}</span>
+            </div>
+            <div style="font-size:15px;font-weight:600;margin-top:8px">${esc(m.title)}</div>
+            ${m.topic_tag ? `<div style="font-size:12px;color:var(--primary);margin-top:4px">${esc(m.topic_tag)}</div>` : ''}
+            ${m.content_md ? `<div style="font-size:12.5px;color:var(--text-2);margin-top:6px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap">${esc(m.content_md)}</div>` : ''}
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:8px;border-top:1px solid var(--border)">
+              <span class="tabular" style="font-size:11.5px;color:var(--text-3)">读 ${Number(m.views||0)} · 赞 ${Number(m.likes||0)} · 藏 ${Number(m.collects||0)} · 粉 ${Number(m.fans_gained||0)}</span>
+              <div style="display:flex;gap:12px">
+                <button class="link-btn" style="font-size:12.5px" onclick="openMediaModal('${jsStr(m.sync_uid)}')">编辑</button>
+                <button class="link-btn" style="color:var(--danger);font-size:12.5px" onclick="openDeleteMediaConfirm('${jsStr(m.sync_uid)}')">删除</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('')}
+  `;
+}
+
+function renderArchivePage() {
+  const q = archiveQuery.trim().toLowerCase();
+  const idxFiles = (state.archive_index || []).filter(f => {
+    if (archiveCatFilter && f.category !== archiveCatFilter) return false;
+    if (!q) return true;
+    return [f.name, f.rel_path, f.subdir].some(v => String(v || '').toLowerCase().includes(q));
+  });
+  const memos = (state.archive_memos || []).filter(m => {
+    if (archiveCatFilter && m.category !== archiveCatFilter) return false;
+    if (!q) return true;
+    return [m.title, m.note, m.category].some(v => String(v || '').toLowerCase().includes(q));
+  });
+
+  return `
+    <div style="display:flex;gap:8px;margin-bottom:10px">
+      <input class="input" placeholder="检索电脑归档文件名或手机备忘" value="${esc(archiveQuery)}" oninput="archiveQuery=this.value;render()" />
+    </div>
+    <div class="pills" style="margin-top:0">
+      <button class="pill ${archiveCatFilter===''?'active':''}" onclick="archiveCatFilter='';render()">全部 01-07</button>
+      ${ARCHIVE_CATS.map(c => `<button class="pill ${archiveCatFilter===c.name?'active':''}" onclick="archiveCatFilter='${jsStr(c.name)}';render()">${c.code} ${c.label}</button>`).join('')}
+    </div>
+
+    ${!archiveCatFilter && !q ? `
+      <div class="menu-group">
+        ${ARCHIVE_CATS.map(c => {
+          const fc = (state.archive_index || []).filter(f => f.category === c.name).length;
+          const mc = (state.archive_memos || []).filter(m => m.category === c.name).length;
+          return `
+            <button class="menu-row" onclick="archiveCatFilter='${jsStr(c.name)}';render()">
+              <span class="arc-code tabular">${c.code}</span>
+              <div class="menu-body">
+                <div class="menu-name">${c.label}${c.localOnly ? ' <span class="dot dot-warn" style="margin-left:4px" title="含仅本地敏感子目录"></span>' : ''}</div>
+                <div class="menu-desc">${c.desc}</div>
+              </div>
+              <span class="menu-meta tabular">${fc} 档${mc ? ' · ' + mc + ' 备忘' : ''}</span>
+            </button>
+          `;
+        }).join('')}
+      </div>
+    ` : ''}
+
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">手机随身待归档备忘 (${memos.length})</h2>
+        <button class="link-btn" onclick="openArchiveMemoModal()">+ 记一条</button>
+      </div>
+      ${memos.length === 0
+        ? '<div class="empty">记录在外走访/开会收到的待归档材料，回办公室整理进电脑目录</div>'
+        : memos.map(m => `
+          <div class="row-item">
+            <div style="flex:1;min-width:0">
+              <div style="font-weight:500">${esc(m.title)}</div>
+              ${m.note ? `<div style="font-size:12.5px;color:var(--text-2);margin-top:2px">${esc(m.note)}</div>` : ''}
+              <div style="font-size:11.5px;color:var(--text-3);margin-top:3px">${esc(m.category)} · ${esc(m.created_at || '')}</div>
+            </div>
+            <button class="link-btn" style="color:var(--danger);font-size:12px" onclick="deleteArchiveMemo('${jsStr(m.id)}')">删除</button>
+          </div>
+        `).join('')}
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">电脑端归档目录索引 (${idxFiles.length})</h2>
+      </div>
+      ${idxFiles.length === 0
+        ? '<div class="empty">暂无匹配索引。在电脑端导出最新 .wbpkg 同步包导入后，可离线检索电脑 01-07 目录下的文件清单（仅同步文件名，不上传隐私正文）。</div>'
+        : idxFiles.slice(0, 60).map(f => `
+          <div class="row-item">
+            <div style="flex:1;min-width:0">
+              <div style="font-size:13.5px;font-weight:500;word-break:break-all">${esc(f.name)}</div>
+              <div style="font-size:11.5px;color:var(--text-3);margin-top:2px">${esc(f.category)}${f.subdir ? ' / ' + esc(f.subdir) : ''}</div>
+            </div>
+            <div class="tabular" style="text-align:right;font-size:11.5px;color:var(--text-3);flex-shrink:0">
+              <div>${formatApkSize(f.size) || (f.size + ' B')}</div>
+              <div>${esc((f.modified_at || '').slice(0, 10))}</div>
+            </div>
+          </div>
+        `).join('')}
+    </div>
+  `;
+}
+
+function renderMe() {
+  const teacher = (state.meta && state.meta.teacher_name) || '韩老师';
+  const ver = getNativeAppVersion();
+  const themeObj = THEMES.find(t => t.id === (state.meta && state.meta.theme)) || THEMES[0];
+  const chev = `<svg class="menu-chev" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>`;
+
+  return `
+    <div class="card" style="display:flex;align-items:center;gap:14px">
+      <div class="brand-mark" style="width:44px;height:44px;border-radius:12px;font-size:19px">${esc(teacher.slice(0, 1) || '韩')}</div>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:16px;font-weight:600">${esc(teacher)}的随身工作台</div>
+        <div class="tabular" style="font-size:12px;color:var(--text-3);margin-top:3px">
+          学生 ${state.students.length} · 谈话 ${state.talks.length} · 就业 ${state.employment.length} · 自媒体 ${state.media_contents.length}
+        </div>
+      </div>
+      <span class="tag tag-watch tabular">v${esc(ver.versionName)}</span>
+    </div>
+
+    ${state.pending_changes > 0 ? `
+      <div class="sync-banner" onclick="openSubPage('sync')">
+        <span>本机有 <strong class="tabular">${state.pending_changes}</strong> 处修改待回传电脑</span>
+        <strong>立即导出</strong>
+      </div>
+    ` : ''}
+
+    <div class="sec-label">数据同步与智能配置</div>
+    <div class="menu-group">
+      <button class="menu-row" onclick="openSubPage('sync')">
+        <span class="menu-ico"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.5 6.3"/><path d="M3 12A9 9 0 0 1 18.5 5.7"/><polyline points="16 5 19 6 18 9"/><polyline points="8 19 5 18 6 15"/></svg></span>
+        <div class="menu-body">
+          <div class="menu-name">电脑与手机加密同步</div>
+          <div class="menu-desc">${state.last_sync_at ? '上次同步 ' + esc(state.last_sync_at) : 'AES-256 离线加密包 (.wbpkg) 双向合并'}</div>
+        </div>
+        ${state.pending_changes > 0 ? `<span class="tag tag-key tabular">${state.pending_changes}</span>` : ''}
+        ${chev}
+      </button>
+      <button class="menu-row" onclick="openAiConfigModal()">
+        <span class="menu-ico"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="4"/><path d="M8 9.5h8M8 13h5"/></svg></span>
+        <div class="menu-body">
+          <div class="menu-name">AI 助手模型与看图配置</div>
+          <div class="menu-desc">${hasMobileAiKey() ? esc(aiCfg.model) + (aiCfg.privacy_mask ? ' · 本地脱敏已开' : '') : '配置 DeepSeek / 智谱 / 通义千问 Key'}</div>
+        </div>
+        ${chev}
+      </button>
+    </div>
+
+    <div class="sec-label">隐私与偏好设置</div>
+    <div class="menu-group">
+      <button class="menu-row" onclick="openSubPage('security')">
+        <span class="menu-ico"><svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+        <div class="menu-body">
+          <div class="menu-name">本机隐私密码锁</div>
+          <div class="menu-desc">打开工作台时验证密码，防止借用手机泄露资料</div>
+        </div>
+        <span class="menu-meta" style="${mobileLockCfg.enabled ? 'color:var(--ok)' : ''}">${mobileLockCfg.enabled ? '已开启' : '未开启'}</span>
+        ${chev}
+      </button>
+      <button class="menu-row" onclick="openSubPage('general_settings')">
+        <span class="menu-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></span>
+        <div class="menu-body">
+          <div class="menu-name">界面风格与复谈规则</div>
+          <div class="menu-desc">当前风格：${themeObj.name} · 高危 ${state.meta.risk_days_high || 7} 天复谈</div>
+        </div>
+        ${chev}
+      </button>
+    </div>
+
+    <div class="sec-label">本机备份与软件更新</div>
+    <div class="card">
+      <div class="btn-row" style="margin-bottom:8px">
+        <button class="btn btn-sm" style="flex:1" onclick="exportLocalBackupJson()">导出本地备份 (.json)</button>
+        <button class="btn btn-sm" style="flex:1" onclick="openRestoreBackupModal()">从备份恢复</button>
+      </div>
+      <button class="btn btn-danger btn-sm btn-block" onclick="openClearConfirm()">清空手机本地缓存</button>
+    </div>
+
+    ${renderMobileUpdateCard()}
+  `;
+}
+
+function renderGeneralSettings() {
+  const cur = normalizeThemeId(state.meta && state.meta.theme);
+  return `
+    <div class="card">
+      <div class="card-head"><h2 class="card-title">界面风格</h2></div>
+      ${THEMES.map(t => `
+        <div class="theme-opt-card ${cur===t.id?'active':''}" onclick="applyTheme('${t.id}');saveState(false);render()">
+          <div class="sw-grid">${t.swatches.map(c => `<span class="sw-cell" style="background:${c}"></span>`).join('')}</div>
+          <div style="flex:1">
+            <div style="font-size:14px;font-weight:500">${t.name}</div>
+            <div style="font-size:12px;color:var(--text-3);margin-top:2px">${t.desc}</div>
+          </div>
+          ${cur===t.id ? '<span class="tag tag-watch">使用中</span>' : ''}
+        </div>
+      `).join('')}
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2 class="card-title">基础信息与复谈周期</h2></div>
+      <div class="field"><label>我的称呼</label><input id="setTeacherName" class="input" value="${esc(state.meta.teacher_name || '韩老师')}" /></div>
+      <div class="ai-m-grid2">
+        <div class="field"><label>高危复谈（天）</label><input id="setDaysHigh" type="number" class="input" value="${esc(state.meta.risk_days_high || '7')}" /></div>
+        <div class="field"><label>重点复谈（天）</label><input id="setDaysKey" type="number" class="input" value="${esc(state.meta.risk_days_key || '14')}" /></div>
+      </div>
+      <div class="field"><label>关注复谈（天）</label><input id="setDaysWatch" type="number" class="input" value="${esc(state.meta.risk_days_watch || '30')}" /></div>
+      <button class="btn btn-primary btn-block" onclick="saveMobileGeneralSettings()">保存基础设置</button>
+    </div>
+  `;
+}
+
+function renderSecurityPage() {
+  if (!mobileLockCfg.enabled) {
+    return `
+      <div class="card">
+        <div class="card-head"><h2 class="card-title">开启手机端隐私密码锁</h2></div>
+        <p style="font-size:12.5px;color:var(--text-2);margin:0 0 12px">
+          开启后，每次重新打开工作台或点击顶部锁图标时都会锁屏验证密码。密码仅以加盐哈希存放在本机，不打入任何同步包。
+        </p>
+        <div class="field"><label>设置隐私密码（至少 4 位）</label><input id="secPwd1" type="password" class="input" placeholder="字母或数字组合" /></div>
+        <div class="field"><label>再次确认密码</label><input id="secPwd2" type="password" class="input" placeholder="再次输入密码" /></div>
+        <div class="field"><label>密码提示（选填）</label><input id="secHint" class="input" placeholder="仅自己可见的提示" /></div>
+        <button class="btn btn-primary btn-block" onclick="enableMobileLock()">开启隐私密码锁</button>
+      </div>
+    `;
+  }
+  return `
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">隐私密码锁已开启</h2>
+        <button class="btn btn-sm" onclick="lockMobileNow()">立即锁屏</button>
+      </div>
+      <div style="font-size:12.5px;color:var(--text-2);margin-bottom:14px">
+        当前提示：${esc(mobileLockCfg.hint || '未设置提示')}
+      </div>
+      <div class="field"><label>验证当前密码</label><input id="secOldPwd" type="password" class="input" placeholder="输入当前隐私密码" /></div>
+      <div class="field"><label>新密码（修改密码时填写，留空则关闭密码锁）</label><input id="secNewPwd" type="password" class="input" placeholder="至少 4 位" /></div>
+      <div class="field"><label>密码提示</label><input id="secNewHint" class="input" value="${esc(mobileLockCfg.hint || '')}" /></div>
+      <div class="btn-row">
+        <button class="btn btn-primary" style="flex:1" onclick="changeMobileLock()">修改密码 / 提示</button>
+        <button class="btn btn-danger" onclick="disableMobileLock()">关闭密码锁</button>
+      </div>
     </div>
   `;
 }
@@ -1329,7 +2412,7 @@ function renderSync() {
         <h2 class="card-title">1. 导入电脑同步包 (.wbpkg)</h2>
       </div>
       <p style="font-size:12.5px;color:var(--text-2);margin:0 0 12px">
-        在电脑工作台点「手机同步 → 导出加密同步包」，通过微信文件传输助手发到手机。在微信里点开该文件选「用其他应用打开 → ${esc(teacher)}工作台」，或直接从下方选取文件，输入密码即可解密合并。
+        在电脑工作台点「手机同步 → 生成加密同步包」，发到微信文件传输助手。在微信里用「${esc(teacher)}工作台」打开，或在下方选取文件解密合并。
       </p>
       ${incomingNativeFile ? `
         <div class="sync-banner" style="margin-bottom:12px">
@@ -1355,7 +2438,7 @@ function renderSync() {
         ${state.pending_changes > 0 ? `<span class="tag tag-key">有 ${state.pending_changes} 处待回传</span>` : ''}
       </div>
       <p style="font-size:12.5px;color:var(--text-2);margin:0 0 12px">
-        将手机上新记的谈心谈话、新增学生与已勾选待办用 AES-256 强加密打包，发回微信「文件传输助手」，再在电脑端合并。
+        将手机端所有新增或修改的学生、谈话、就业、待办、自媒体与错题用 AES-256 加密打包，发回电脑合并（API Key 与锁屏密码绝不外传）。
       </p>
       <div class="field">
         <label>设置本次同步密码（至少 4 位）</label>
@@ -1370,18 +2453,6 @@ function renderSync() {
         <button class="btn btn-primary btn-block" onclick="doExportSync(false)">导出加密同步包 (.wbpkg)</button>
       `}
     </div>
-
-    <div class="card">
-      <div class="card-head"><h2 class="card-title">本地数据状态</h2></div>
-      <div style="font-size:12.5px;color:var(--text-2);line-height:1.7">
-        <div>当前存储：学生 ${state.students.length} 人 · 谈话 ${state.talks.length} 条 · 待办 ${state.reminders.length} 条</div>
-        <div>上次同步：${esc(state.last_sync_at || '尚未同步')}</div>
-        <div>加密标准：PBKDF2-SHA256 + AES-256-CTR + HMAC-SHA256</div>
-      </div>
-      <button class="btn btn-danger btn-sm" style="margin-top:12px" onclick="openClearConfirm()">清空手机本地缓存</button>
-    </div>
-
-    ${renderMobileUpdateCard()}
   `;
 }
 
@@ -1390,7 +2461,9 @@ function renderSync() {
    ============================================================================ */
 function closeModal() { document.getElementById('modalRoot').innerHTML = ''; }
 window.handleAndroidBack = () => {
+  if (mobileLocked) return true;
   if (document.getElementById('modalRoot').innerHTML.trim()) { closeModal(); return true; }
+  if (subPage) { closeSubPage(); return true; }
   if (activeTab !== 'home') { switchTab('home'); return true; }
   return false;
 };
@@ -1901,28 +2974,32 @@ function doImportStudentSpreadsheet() {
   reader.readAsArrayBuffer(file);
 }
 
-function openTalkModal(presetSno = '') {
+function openTalkModal(presetSno = '', editUid = '') {
   if (state.students.length === 0) {
     showToast('请先导入同步包或新增学生'); return;
   }
-  const opts = state.students.map(s => `<option value="${esc(s.student_no)}" ${s.student_no===presetSno?'selected':''}>${esc(s.name)}（${esc(s.student_no)} · ${esc(s.class_name||'未分班')}）</option>`).join('');
-  const presetStu = state.students.find(s => s.student_no === presetSno);
-  const defRisk = (presetStu && presetStu.risk_level) || 'normal';
+  const editing = editUid ? state.talks.find(t => t.sync_uid === editUid) : null;
+  const selSno = editing ? editing.student_no : presetSno;
+  const opts = state.students.map(s => `<option value="${esc(s.student_no)}" ${s.student_no===selSno?'selected':''}>${esc(s.name)}（${esc(s.student_no)} · ${esc(s.class_name||'未分班')}）</option>`).join('');
+  const presetStu = state.students.find(s => s.student_no === selSno);
+  const defRisk = (editing && editing.risk_level) || (presetStu && presetStu.risk_level) || 'normal';
+  const defMethod = (editing && editing.method) || '面谈';
   const dWatch = Number((state.meta && state.meta.risk_days_watch) || 30);
   const dKey = Number((state.meta && state.meta.risk_days_key) || 14);
   const dHigh = Number((state.meta && state.meta.risk_days_high) || 7);
   document.getElementById('modalRoot').innerHTML = `
     <div class="modal-mask" onclick="if(event.target===this)closeModal()">
       <div class="modal-sheet">
-        <div class="modal-head"><h3 class="modal-title">记录谈心谈话</h3><button class="close-x" onclick="closeModal()">×</button></div>
+        <div class="modal-head"><h3 class="modal-title">${editing ? '编辑谈心谈话' : '记录谈心谈话'}</h3><button class="close-x" onclick="closeModal()">×</button></div>
+        <input id="tEditUid" type="hidden" value="${esc(editing ? editing.sync_uid : '')}" />
         <div class="field"><label>选择学生 *</label><select id="tSno" class="select">${opts}</select></div>
-        <div class="field"><label>谈话日期</label><input id="tDate" type="date" class="input" value="${todayStr()}" /></div>
+        <div class="field"><label>谈话日期</label><input id="tDate" type="date" class="input" value="${esc(editing ? editing.talk_date : todayStr())}" /></div>
         <div class="field"><label>方式</label>
           <select id="tMethod" class="select">
-            <option>面谈</option><option>宿舍走访</option><option>电话</option><option>微信</option><option>家长沟通</option>
+            ${['面谈','宿舍走访','电话','微信','家长沟通'].map(m => `<option ${defMethod===m?'selected':''}>${m}</option>`).join('')}
           </select>
         </div>
-        <div class="field"><label>谈话主题 *</label><input id="tTopic" class="input" placeholder="如 宿舍走访 / 情绪疏导 / 学业跟进" /></div>
+        <div class="field"><label>谈话主题 *</label><input id="tTopic" class="input" placeholder="如 宿舍走访 / 情绪疏导 / 学业跟进" value="${esc(editing ? editing.topic : '')}" /></div>
         <div class="field"><label>风险等级（自动计算复谈日）</label>
           <select id="tRisk" class="select">
             <option value="normal" ${defRisk==='normal'?'selected':''}>正常</option>
@@ -1931,15 +3008,16 @@ function openTalkModal(presetSno = '') {
             <option value="high" ${defRisk==='high'?'selected':''}>高危（${dHigh}天复谈）</option>
           </select>
         </div>
-        <div class="field"><label>谈话内容</label><textarea id="tContent" class="textarea" placeholder="记录要点与近况"></textarea></div>
-        <div class="field"><label>后续跟进</label><textarea id="tFollow" class="textarea" style="min-height:60px" placeholder="下一步跟进举措"></textarea></div>
-        <button class="btn btn-primary btn-block" onclick="submitNewTalk()">保存谈话记录</button>
+        <div class="field"><label>谈话内容</label><textarea id="tContent" class="textarea" placeholder="记录要点与近况">${esc(editing ? editing.content : '')}</textarea></div>
+        <div class="field"><label>后续跟进</label><textarea id="tFollow" class="textarea" style="min-height:60px" placeholder="下一步跟进举措">${esc(editing ? editing.follow_up : '')}</textarea></div>
+        <button class="btn btn-primary btn-block" onclick="submitNewTalk()">${editing ? '保存修改' : '保存谈话记录'}</button>
       </div>
     </div>
   `;
 }
 
 function submitNewTalk() {
+  const editUid = (document.getElementById('tEditUid').value || '').trim();
   const sno = document.getElementById('tSno').value;
   const topic = document.getElementById('tTopic').value.trim();
   const talkDate = document.getElementById('tDate').value || todayStr();
@@ -1948,8 +3026,7 @@ function submitNewTalk() {
   const stu = state.students.find(s => s.student_no === sno);
   const nextDate = calcNextTalkDate(talkDate, risk);
   const ts = nowStr();
-  state.talks.unshift({
-    sync_uid: uid(),
+  const patch = {
     student_no: sno,
     student_name: stu ? stu.name : sno,
     class_name: stu ? stu.class_name : '',
@@ -1960,13 +3037,22 @@ function submitNewTalk() {
     follow_up: document.getElementById('tFollow').value.trim(),
     risk_level: risk,
     next_talk_date: nextDate,
-    created_at: ts,
     updated_at: ts
-  });
+  };
+  if (editUid) {
+    const old = state.talks.find(t => t.sync_uid === editUid);
+    if (old) {
+      const prevSno = old.student_no;
+      Object.assign(old, patch);
+      if (prevSno && prevSno !== sno) syncStudentRiskFromTalks(prevSno, ts);
+    }
+  } else {
+    state.talks.unshift(Object.assign({ sync_uid: uid(), created_at: ts }, patch));
+  }
   syncStudentRiskFromTalks(sno, ts);
   saveState(true);
   closeModal();
-  showToast('谈心谈话已记录');
+  showToast(editUid ? '谈话记录已更新' : '谈心谈话已记录');
   render();
 }
 
@@ -1989,47 +3075,636 @@ function advanceReminderTime(remindAt, repeatType) {
   return remindAt;
 }
 
-function openReminderModal() {
+function openReminderModal(editUid = '') {
+  const editing = editUid ? state.reminders.find(r => r.sync_uid === editUid) : null;
   const d = new Date(Date.now() + 3600000);
   const defTime = `${todayStr()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  const rep = (editing && editing.repeat_type) || 'once';
+  const pri = (editing && editing.priority) || 'normal';
   document.getElementById('modalRoot').innerHTML = `
     <div class="modal-mask" onclick="if(event.target===this)closeModal()">
       <div class="modal-sheet">
-        <div class="modal-head"><h3 class="modal-title">新建待办提醒</h3><button class="close-x" onclick="closeModal()">×</button></div>
-        <div class="field"><label>标题 *</label><input id="rTitle" class="input" placeholder="如 提交宿舍安全排查表" /></div>
-        <div class="field"><label>时间</label><input id="rTime" class="input" value="${defTime}" placeholder="YYYY-MM-DD HH:MM" /></div>
-        <div class="field"><label>重复周期</label>
-          <select id="rRepeat" class="select">
-            <option value="once">仅一次</option>
-            <option value="daily">每天重复</option>
-            <option value="weekly">每周重复</option>
-            <option value="monthly">每月重复</option>
-          </select>
+        <div class="modal-head"><h3 class="modal-title">${editing ? '编辑待办提醒' : '新建待办提醒'}</h3><button class="close-x" onclick="closeModal()">×</button></div>
+        <input id="rEditUid" type="hidden" value="${esc(editing ? editing.sync_uid : '')}" />
+        <div class="field"><label>标题 *</label><input id="rTitle" class="input" placeholder="如 提交宿舍安全排查表" value="${esc(editing ? editing.title : '')}" /></div>
+        <div class="field"><label>时间</label><input id="rTime" class="input" value="${esc(editing ? editing.remind_at : defTime)}" placeholder="YYYY-MM-DD HH:MM" /></div>
+        <div class="ai-m-grid2">
+          <div class="field"><label>优先级</label>
+            <select id="rPriority" class="select">
+              <option value="normal" ${pri==='normal'?'selected':''}>普通</option>
+              <option value="high" ${pri==='high'?'selected':''}>重要</option>
+              <option value="low" ${pri==='low'?'selected':''}>一般</option>
+            </select>
+          </div>
+          <div class="field"><label>重复周期</label>
+            <select id="rRepeat" class="select">
+              <option value="once" ${rep==='once'?'selected':''}>仅一次</option>
+              <option value="daily" ${rep==='daily'?'selected':''}>每天重复</option>
+              <option value="weekly" ${rep==='weekly'?'selected':''}>每周重复</option>
+              <option value="monthly" ${rep==='monthly'?'selected':''}>每月重复</option>
+            </select>
+          </div>
         </div>
-        <div class="field"><label>内容说明</label><textarea id="rContent" class="textarea" style="min-height:66px"></textarea></div>
-        <button class="btn btn-primary btn-block" onclick="submitNewReminder()">保存待办</button>
+        <div class="field"><label>内容说明</label><textarea id="rContent" class="textarea" style="min-height:66px">${esc(editing ? editing.content : '')}</textarea></div>
+        <button class="btn btn-primary btn-block" onclick="submitNewReminder()">${editing ? '保存修改' : '保存待办'}</button>
       </div>
     </div>
   `;
 }
 
 function submitNewReminder() {
+  const editUid = (document.getElementById('rEditUid').value || '').trim();
   const title = document.getElementById('rTitle').value.trim();
   const remindAt = document.getElementById('rTime').value.trim() || `${todayStr()} 09:00`;
-  const repeatEl = document.getElementById('rRepeat');
-  const repeatType = repeatEl ? repeatEl.value : 'once';
+  const repeatType = (document.getElementById('rRepeat') || {}).value || 'once';
+  const priority = (document.getElementById('rPriority') || {}).value || 'normal';
   if (!title) { showToast('请填写提醒标题'); return; }
   const ts = nowStr();
-  state.reminders.unshift({
-    sync_uid: uid(), title,
-    content: document.getElementById('rContent').value.trim(),
-    remind_at: remindAt, repeat_type: repeatType, priority: 'normal',
-    is_done: 0, created_at: ts, updated_at: ts
+  if (editUid) {
+    const old = state.reminders.find(r => r.sync_uid === editUid);
+    if (old) Object.assign(old, { title, content: document.getElementById('rContent').value.trim(), remind_at: remindAt, repeat_type: repeatType, priority, updated_at: ts });
+  } else {
+    state.reminders.unshift({
+      sync_uid: uid(), title,
+      content: document.getElementById('rContent').value.trim(),
+      remind_at: remindAt, repeat_type: repeatType, priority,
+      is_done: 0, created_at: ts, updated_at: ts
+    });
+  }
+  saveState(true);
+  closeModal();
+  showToast(editUid ? '待办已更新' : '待办已添加');
+  render();
+}
+
+/* ====== 4.6 全功能补齐：就业 / 链接 / 错题 / 自媒体(+AI) / 归档备忘 / 导出与备份 / 设置锁屏 ====== */
+function exportHelperTextFile(filename, content, mime, share) {
+  if (window.AndroidBridge && typeof window.AndroidBridge.exportTextFile === 'function') {
+    const res = window.AndroidBridge.exportTextFile(filename, content, mime, !!share);
+    if (res && res.startsWith('ERR:')) showToast(res.slice(4));
+    else showToast(res || '已导出 ' + filename);
+    return;
+  }
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast('已下载 ' + filename);
+}
+
+function csvEscCell(v) {
+  const s = String(v == null ? '' : v);
+  return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+
+function exportStudentsCsv() {
+  const hdr = STU_EXCEL_HEADERS.map(x => x[1]).join(',');
+  const lines = state.students.map(s => STU_EXCEL_HEADERS.map(([f]) => {
+    const val = f === 'risk_level' ? ((RISK_MAP[s.risk_level] || RISK_MAP.normal).label) : (s[f] || '');
+    return csvEscCell(val);
+  }).join(','));
+  exportHelperTextFile(`学生台账_${todayStr()}.csv`, '\uFEFF' + [hdr].concat(lines).join('\r\n'), 'text/csv;charset=utf-8', true);
+}
+
+function exportEmploymentCsv() {
+  const cols = [['student_no','学号'],['name','姓名'],['class_name','班级'],['major','专业'],['status','就业去向'],['employer','就业单位/院校'],['industry','行业类别'],['city','就业地区'],['salary','月薪(元)'],['contact','联系方式'],['notes','备注']];
+  const hdr = cols.map(c => c[1]).join(',');
+  const lines = state.employment.map(e => cols.map(([k]) => csvEscCell(e[k] == null ? '' : e[k])).join(','));
+  exportHelperTextFile(`毕业就业统计_${todayStr()}.csv`, '\uFEFF' + [hdr].concat(lines).join('\r\n'), 'text/csv;charset=utf-8', true);
+}
+
+function openEmploymentModal(editUid = '') {
+  const editing = editUid ? state.employment.find(e => e.sync_uid === editUid) : null;
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-mask" onclick="if(event.target===this)closeModal()">
+      <div class="modal-sheet">
+        <div class="modal-head"><h3 class="modal-title">${editing ? '编辑毕业就业记录' : '新增毕业就业记录'}</h3><button class="close-x" onclick="closeModal()">×</button></div>
+        <input id="eEditUid" type="hidden" value="${esc(editing ? editing.sync_uid : '')}" />
+        <div class="ai-m-grid2">
+          <div class="field"><label>姓名 *</label><input id="eName" class="input" value="${esc(editing ? editing.name : '')}" /></div>
+          <div class="field"><label>学号</label><input id="eSno" class="input" value="${esc(editing ? editing.student_no : '')}" /></div>
+          <div class="field"><label>班级</label><input id="eCls" class="input" value="${esc(editing ? editing.class_name : '')}" /></div>
+          <div class="field"><label>专业</label><input id="eMajor" class="input" value="${esc(editing ? editing.major : '')}" /></div>
+        </div>
+        <div class="field"><label>就业去向</label>
+          <select id="eStatus" class="select">
+            ${EMP_STATUSES.map(st => `<option ${(editing ? editing.status : '待就业')===st?'selected':''}>${st}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field"><label>就业单位 / 升学院校</label><input id="eEmployer" class="input" value="${esc(editing ? editing.employer : '')}" /></div>
+        <div class="ai-m-grid2">
+          <div class="field"><label>行业类别</label><input id="eIndustry" class="input" value="${esc(editing ? editing.industry : '')}" /></div>
+          <div class="field"><label>就业地区</label><input id="eCity" class="input" value="${esc(editing ? editing.city : '')}" /></div>
+          <div class="field"><label>月薪(元)</label><input id="eSalary" type="number" class="input" value="${esc(editing && editing.salary ? editing.salary : '')}" /></div>
+          <div class="field"><label>联系方式</label><input id="eContact" type="tel" class="input" value="${esc(editing ? editing.contact : '')}" /></div>
+        </div>
+        <div class="field"><label>备注</label><textarea id="eNotes" class="textarea" style="min-height:60px">${esc(editing ? editing.notes : '')}</textarea></div>
+        <button class="btn btn-primary btn-block" onclick="submitEmployment()">${editing ? '保存修改' : '保存就业记录'}</button>
+      </div>
+    </div>
+  `;
+}
+
+function submitEmployment() {
+  const editUid = (document.getElementById('eEditUid').value || '').trim();
+  const name = document.getElementById('eName').value.trim();
+  if (!name) { showToast('请填写毕业生姓名'); return; }
+  const ts = nowStr();
+  const patch = {
+    student_no: document.getElementById('eSno').value.trim(),
+    name,
+    class_name: document.getElementById('eCls').value.trim(),
+    major: document.getElementById('eMajor').value.trim(),
+    status: document.getElementById('eStatus').value || '待就业',
+    employer: document.getElementById('eEmployer').value.trim(),
+    industry: document.getElementById('eIndustry').value.trim(),
+    city: document.getElementById('eCity').value.trim(),
+    salary: Number(document.getElementById('eSalary').value || 0) || 0,
+    contact: document.getElementById('eContact').value.trim(),
+    notes: document.getElementById('eNotes').value.trim(),
+    updated_at: ts
+  };
+  if (editUid) {
+    const old = state.employment.find(e => e.sync_uid === editUid);
+    if (old) Object.assign(old, patch);
+  } else {
+    state.employment.unshift(Object.assign({ sync_uid: uid() }, patch));
+  }
+  saveState(true);
+  closeModal();
+  showToast(editUid ? '就业记录已更新' : '就业记录已保存');
+  render();
+}
+
+function openDeleteEmploymentConfirm(euid) {
+  const e = state.employment.find(x => x.sync_uid === euid);
+  if (!e) return;
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-mask" onclick="if(event.target===this)closeModal()">
+      <div class="modal-sheet">
+        <div class="modal-head"><h3 class="modal-title">删除就业记录</h3><button class="close-x" onclick="closeModal()">×</button></div>
+        <p style="font-size:13.5px;color:var(--text-2);margin:0 0 16px">确定删除「${esc(e.name)}」的毕业就业记录吗？</p>
+        <div class="btn-row">
+          <button class="btn" style="flex:1" onclick="closeModal()">取消</button>
+          <button class="btn btn-danger" style="flex:1" onclick="confirmDeleteEmployment('${jsStr(euid)}')">确认删除</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function confirmDeleteEmployment(euid) {
+  const idx = state.employment.findIndex(x => x.sync_uid === euid);
+  if (idx >= 0) {
+    if (state.employment[idx].sync_uid) recordUidTombstone('deleted_employment', state.employment[idx].sync_uid, nowStr());
+    state.employment.splice(idx, 1);
+    saveState(true);
+    showToast('已删除就业记录');
+  }
+  closeModal();
+  render();
+}
+
+function seedDefaultLinks() {
+  const presets = [
+    { category: '学习与知识库', title: 'ima 知识库', url: 'https://ima.qq.com', description: '个人知识库与工作资料检索' },
+    { category: '学习与知识库', title: '学习强国', url: 'https://www.xuexi.cn', description: '每日时政理论与思政学习平台' },
+    { category: '学习与知识库', title: '中国大学生在线', url: 'https://dxs.moe.gov.cn', description: '教育部思政工作与校园资讯' },
+    { category: '办公工具', title: '高校思政网', url: 'https://www.sizhengwang.cn', description: '辅导员素能培训与政策文件' }
+  ];
+  const exist = new Set(state.links.map(l => l.url));
+  presets.forEach(p => { if (!exist.has(p.url)) state.links.push(Object.assign({ updated_at: nowStr() }, p)); });
+  saveState(true);
+  showToast('已载入常用辅导员链接');
+  render();
+}
+
+function openLinkModal(editUrl = '') {
+  const editing = editUrl ? state.links.find(l => l.url === editUrl) : null;
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-mask" onclick="if(event.target===this)closeModal()">
+      <div class="modal-sheet">
+        <div class="modal-head"><h3 class="modal-title">${editing ? '编辑常用链接' : '新增常用链接'}</h3><button class="close-x" onclick="closeModal()">×</button></div>
+        <input id="lkOrigUrl" type="hidden" value="${esc(editing ? editing.url : '')}" />
+        <div class="field"><label>名称 *</label><input id="lkTitle" class="input" placeholder="如 学工系统 / ima 知识库" value="${esc(editing ? editing.title : '')}" /></div>
+        <div class="field"><label>网址 *</label><input id="lkUrl" class="input" placeholder="https://..." value="${esc(editing ? editing.url : '')}" /></div>
+        <div class="field"><label>分类</label><input id="lkCat" class="input" placeholder="如 常用工具 / 学习与知识库" value="${esc(editing ? editing.category : '常用工具')}" /></div>
+        <div class="field"><label>备注说明</label><input id="lkDesc" class="input" value="${esc(editing ? editing.description : '')}" /></div>
+        <button class="btn btn-primary btn-block" onclick="submitMobileLink()">保存链接</button>
+      </div>
+    </div>
+  `;
+}
+
+function submitMobileLink() {
+  const orig = (document.getElementById('lkOrigUrl').value || '').trim();
+  const title = document.getElementById('lkTitle').value.trim();
+  let url = document.getElementById('lkUrl').value.trim();
+  if (!title || !url) { showToast('请填写名称和网址'); return; }
+  if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+  const item = {
+    title, url,
+    category: document.getElementById('lkCat').value.trim() || '常用工具',
+    description: document.getElementById('lkDesc').value.trim(),
+    updated_at: nowStr()
+  };
+  state.deleted_links = (state.deleted_links || []).filter(d => d.url !== url);
+  if (orig) {
+    const idx = state.links.findIndex(l => l.url === orig);
+    if (idx >= 0) state.links[idx] = Object.assign({}, state.links[idx], item);
+    else state.links.push(item);
+  } else {
+    state.links.push(item);
+  }
+  saveState(true);
+  closeModal();
+  showToast('常用链接已保存');
+  render();
+}
+
+function deleteMobileLink(url) {
+  state.links = state.links.filter(l => l.url !== url);
+  state.deleted_links = (state.deleted_links || []).filter(d => d.url !== url);
+  state.deleted_links.push({ url, deleted_at: nowStr() });
+  saveState(true);
+  showToast('已删除链接');
+  render();
+}
+
+function toggleNewsRead(rk) {
+  if (!Array.isArray(state.read_news_keys)) state.read_news_keys = [];
+  const idx = state.read_news_keys.indexOf(rk);
+  if (idx >= 0) state.read_news_keys.splice(idx, 1);
+  else state.read_news_keys.push(rk);
+  saveState(false);
+  render();
+}
+
+function collectWrongFromQuiz(qType, idx) {
+  const qz = state.latest_quiz;
+  if (!qz || !qz.payload) return;
+  const list = qz.payload[qType] || [];
+  const q = list[idx];
+  if (!q) return;
+  if (!Array.isArray(state.wrong_questions)) state.wrong_questions = [];
+  if (state.wrong_questions.some(w => w.question === q.question)) {
+    showToast('该题已在错题本中');
+    return;
+  }
+  const myAns = qType === 'single_choice'
+    ? (quizAnswers.single_choice[String(idx)] || '')
+    : (quizAnswers.fill_blank[String(idx)] || '');
+  state.wrong_questions.unshift({
+    quiz_date: qz.quiz_date || todayStr(),
+    q_type: qType,
+    question: q.question,
+    options: q.options || [],
+    answer: q.answer || '',
+    analysis: q.analysis || '',
+    my_answer: myAns,
+    note: ''
+  });
+  saveState(true);
+  showToast('已收入错题本');
+  render();
+}
+
+function removeWrongQuestion(idx) {
+  if (!Array.isArray(state.wrong_questions)) return;
+  state.wrong_questions.splice(idx, 1);
+  saveState(true);
+  showToast('已移出错题本');
+  render();
+}
+
+function openMediaModal(editUid = '') {
+  const editing = editUid ? state.media_contents.find(m => m.sync_uid === editUid) : null;
+  const plat = (editing && editing.platform) || 'xiaohongshu';
+  const st = (editing && editing.status) || 'idea';
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-mask" onclick="if(event.target===this)closeModal()">
+      <div class="modal-sheet">
+        <div class="modal-head"><h3 class="modal-title">${editing ? '编辑自媒体内容' : '新建自媒体内容'}</h3><button class="close-x" onclick="closeModal()">×</button></div>
+        <input id="mEditUid" type="hidden" value="${esc(editing ? editing.sync_uid : '')}" />
+        <div class="ai-m-grid2">
+          <div class="field"><label>发布平台</label>
+            <select id="mPlat" class="select">
+              <option value="xiaohongshu" ${plat==='xiaohongshu'?'selected':''}>小红书</option>
+              <option value="wechat" ${plat==='wechat'?'selected':''}>微信公众号</option>
+            </select>
+          </div>
+          <div class="field"><label>内容状态</label>
+            <select id="mStatus" class="select">
+              <option value="idea" ${st==='idea'?'selected':''}>选题</option>
+              <option value="draft" ${st==='draft'?'selected':''}>草稿</option>
+              <option value="scheduled" ${st==='scheduled'?'selected':''}>排期</option>
+              <option value="published" ${st==='published'?'selected':''}>已发布</option>
+            </select>
+          </div>
+        </div>
+        <div class="field"><label>标题 *</label><input id="mTitle" class="input" placeholder="如 辅导员开学第一周必做的 5 件事" value="${esc(editing ? editing.title : '')}" /></div>
+        <div class="ai-m-grid2">
+          <div class="field"><label>话题标签</label><input id="mTag" class="input" placeholder="#辅导员日常" value="${esc(editing ? editing.topic_tag : '')}" /></div>
+          <div class="field"><label>发布日期</label><input id="mDate" type="date" class="input" value="${esc(editing ? editing.publish_date : todayStr())}" /></div>
+        </div>
+        <div class="field"><label>正文草稿</label><textarea id="mBody" class="textarea" style="min-height:110px">${esc(editing ? editing.content_md : '')}</textarea></div>
+        <div class="ai-m-grid2">
+          <div class="field"><label>阅读 / 曝光</label><input id="mViews" type="number" class="input" value="${Number(editing ? editing.views : 0)}" /></div>
+          <div class="field"><label>点赞</label><input id="mLikes" type="number" class="input" value="${Number(editing ? editing.likes : 0)}" /></div>
+          <div class="field"><label>收藏</label><input id="mCollects" type="number" class="input" value="${Number(editing ? editing.collects : 0)}" /></div>
+          <div class="field"><label>涨粉</label><input id="mFans" type="number" class="input" value="${Number(editing ? editing.fans_gained : 0)}" /></div>
+        </div>
+        <button class="btn btn-primary btn-block" onclick="submitMobileMedia()">保存内容</button>
+      </div>
+    </div>
+  `;
+}
+
+function submitMobileMedia() {
+  const editUid = (document.getElementById('mEditUid').value || '').trim();
+  const title = document.getElementById('mTitle').value.trim();
+  if (!title) { showToast('请填写标题'); return; }
+  const ts = nowStr();
+  const patch = {
+    platform: document.getElementById('mPlat').value,
+    status: document.getElementById('mStatus').value,
+    title,
+    topic_tag: document.getElementById('mTag').value.trim(),
+    publish_date: document.getElementById('mDate').value.trim(),
+    content_md: document.getElementById('mBody').value,
+    views: Number(document.getElementById('mViews').value || 0) || 0,
+    likes: Number(document.getElementById('mLikes').value || 0) || 0,
+    collects: Number(document.getElementById('mCollects').value || 0) || 0,
+    comments: 0,
+    fans_gained: Number(document.getElementById('mFans').value || 0) || 0,
+    notes: '',
+    updated_at: ts
+  };
+  if (editUid) {
+    const old = state.media_contents.find(m => m.sync_uid === editUid);
+    if (old) Object.assign(old, patch);
+  } else {
+    state.media_contents.unshift(Object.assign({ sync_uid: uid(), created_at: ts }, patch));
+  }
+  saveState(true);
+  closeModal();
+  showToast(editUid ? '内容已更新' : '自媒体内容已保存');
+  render();
+}
+
+function openDeleteMediaConfirm(muid) {
+  const m = state.media_contents.find(x => x.sync_uid === muid);
+  if (!m) return;
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-mask" onclick="if(event.target===this)closeModal()">
+      <div class="modal-sheet">
+        <div class="modal-head"><h3 class="modal-title">删除内容</h3><button class="close-x" onclick="closeModal()">×</button></div>
+        <p style="font-size:13.5px;color:var(--text-2);margin:0 0 16px">确定删除「${esc(m.title)}」吗？</p>
+        <div class="btn-row">
+          <button class="btn" style="flex:1" onclick="closeModal()">取消</button>
+          <button class="btn btn-danger" style="flex:1" onclick="confirmDeleteMedia('${jsStr(muid)}')">确认删除</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function confirmDeleteMedia(muid) {
+  const idx = state.media_contents.findIndex(x => x.sync_uid === muid);
+  if (idx >= 0) {
+    if (state.media_contents[idx].sync_uid) recordUidTombstone('deleted_media', state.media_contents[idx].sync_uid, nowStr());
+    state.media_contents.splice(idx, 1);
+    saveState(true);
+    showToast('已删除内容');
+  }
+  closeModal();
+  render();
+}
+
+let mediaAiLastResult = { platform: 'xiaohongshu', topic: '', text: '' };
+function openMediaAiModal() {
+  if (!hasMobileAiKey()) {
+    showToast('请先在「我的 → AI 助手模型配置」填入 API Key');
+    openAiConfigModal();
+    return;
+  }
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-mask" onclick="if(event.target===this)closeModal()">
+      <div class="modal-sheet">
+        <div class="modal-head"><h3 class="modal-title">AI 自媒体创作助手</h3><button class="close-x" onclick="closeModal()">×</button></div>
+        <div class="ai-m-grid2">
+          <div class="field"><label>目标平台</label>
+            <select id="maPlat" class="select"><option value="xiaohongshu">小红书图文</option><option value="wechat">微信公众号</option></select>
+          </div>
+          <div class="field"><label>创作任务</label>
+            <select id="maTask" class="select">
+              <option value="ideas">策划 6 个选题</option>
+              <option value="titles">生成 8 个标题</option>
+              <option value="draft">撰写文章初稿</option>
+              <option value="polish">润色已有草稿</option>
+            </select>
+          </div>
+        </div>
+        <div class="field"><label>主题或草稿内容（不含真实学生隐私）</label>
+          <textarea id="maTopic" class="textarea" placeholder="如：大学生期末考前缓解焦虑的 3 个实用方法"></textarea>
+        </div>
+        <button id="maRunBtn" class="btn btn-primary btn-block" onclick="runMobileMediaAi()">开始 AI 创作</button>
+        <div id="maOutputBox" style="display:none;margin-top:12px">
+          <div id="maOutputText" class="ans-box" style="max-height:220px;overflow-y:auto"></div>
+          <button class="btn btn-sm btn-primary btn-block" style="margin-top:8px" onclick="saveMediaAiResultAsDraft()">存为草稿</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+async function runMobileMediaAi() {
+  const plat = document.getElementById('maPlat').value;
+  const task = document.getElementById('maTask').value;
+  const topic = document.getElementById('maTopic').value.trim();
+  if (!topic) { showToast('请输入创作主题或草稿'); return; }
+  const btn = document.getElementById('maRunBtn');
+  btn.disabled = true; btn.textContent = 'AI 正在创作...';
+  const pName = plat === 'wechat' ? '微信公众号文章' : '小红书图文笔记';
+  const prompts = {
+    ideas: `围绕「${topic}」为高校辅导员博主策划 6 个既专业合规又有高互动潜力的${pName}选题，每个附 1 句话切入角度，严禁涉及真实学生隐私。`,
+    titles: `为主题「${topic}」生成 8 个适合${pName}的吸睛且符合高校教师正面形象的备选标题，按风格分类。`,
+    draft: `围绕主题「${topic}」撰写一篇${pName}初稿，要求真诚干货、结构清晰、有小标题与结尾互动提问（小红书附 5 个话题标签），完全脱敏不涉及真实学生。`,
+    polish: `帮我润色以下${pName}草稿，使其更具可读性与传播力，保持辅导员专业得体的语态：\n\n${topic}`
+  };
+  try {
+    const res = await callMobileLlmRaw(aiCfg.base_url, aiCfg.api_key, {
+      model: aiCfg.model,
+      messages: [
+        { role: 'system', content: '你是懂高校教育与新媒体运营的内容顾问，严格遵守隐私脱敏与正向引导原则。' },
+        { role: 'user', content: prompts[task] || prompts.draft }
+      ],
+      temperature: 0.8,
+      max_tokens: 2000
+    });
+    mediaAiLastResult = { platform: plat, topic: topic.slice(0, 28), text: res };
+    document.getElementById('maOutputText').textContent = res;
+    document.getElementById('maOutputBox').style.display = 'block';
+  } catch (e) {
+    showToast((e && e.message) || 'AI 创作失败');
+  } finally {
+    btn.disabled = false; btn.textContent = '开始 AI 创作';
+  }
+}
+
+function saveMediaAiResultAsDraft() {
+  if (!mediaAiLastResult.text) return;
+  const ts = nowStr();
+  state.media_contents.unshift({
+    sync_uid: uid(),
+    platform: mediaAiLastResult.platform,
+    status: 'draft',
+    title: mediaAiLastResult.topic || 'AI 辅助草稿',
+    topic_tag: '',
+    publish_date: todayStr(),
+    content_md: mediaAiLastResult.text,
+    views: 0, likes: 0, collects: 0, comments: 0, fans_gained: 0, notes: '手机 AI 创作',
+    created_at: ts, updated_at: ts
   });
   saveState(true);
   closeModal();
-  showToast('待办已添加');
+  showToast('已存为草稿（同步回电脑时自动合并）');
   render();
+}
+
+function openArchiveMemoModal() {
+  const curCat = archiveCatFilter || ARCHIVE_CATS[0].name;
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-mask" onclick="if(event.target===this)closeModal()">
+      <div class="modal-sheet">
+        <div class="modal-head"><h3 class="modal-title">新增待归档备忘</h3><button class="close-x" onclick="closeModal()">×</button></div>
+        <div class="field"><label>归属目录</label>
+          <select id="amCat" class="select">
+            ${ARCHIVE_CATS.map(c => `<option value="${esc(c.name)}" ${curCat===c.name?'selected':''}>${c.code} ${c.label}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field"><label>资料名称 / 事项 *</label><input id="amTitle" class="input" placeholder="如 本周主题班会签到表与照片" /></div>
+        <div class="field"><label>补充备注</label><textarea id="amNote" class="textarea" style="min-height:66px" placeholder="存放位置或待补交细节"></textarea></div>
+        <button class="btn btn-primary btn-block" onclick="submitArchiveMemo()">保存备忘</button>
+      </div>
+    </div>
+  `;
+}
+
+function submitArchiveMemo() {
+  const title = document.getElementById('amTitle').value.trim();
+  if (!title) { showToast('请填写资料名称'); return; }
+  state.archive_memos.unshift({
+    id: uid(),
+    category: document.getElementById('amCat').value,
+    title,
+    note: document.getElementById('amNote').value.trim(),
+    created_at: nowStr().slice(0, 16)
+  });
+  saveState(false);
+  closeModal();
+  showToast('已记录待归档备忘');
+  render();
+}
+
+function deleteArchiveMemo(id) {
+  state.archive_memos = state.archive_memos.filter(m => m.id !== id);
+  saveState(false);
+  render();
+}
+
+function saveMobileGeneralSettings() {
+  const name = (document.getElementById('setTeacherName').value || '').trim() || '韩老师';
+  const dh = Math.max(1, Number(document.getElementById('setDaysHigh').value || 7));
+  const dk = Math.max(1, Number(document.getElementById('setDaysKey').value || 14));
+  const dw = Math.max(1, Number(document.getElementById('setDaysWatch').value || 30));
+  state.meta.teacher_name = name;
+  state.meta.risk_days_high = String(dh);
+  state.meta.risk_days_key = String(dk);
+  state.meta.risk_days_watch = String(dw);
+  saveState(false);
+  showToast('基础设置已保存');
+  render();
+}
+
+function enableMobileLock() {
+  const p1 = (document.getElementById('secPwd1').value || '').trim();
+  const p2 = (document.getElementById('secPwd2').value || '').trim();
+  const hint = (document.getElementById('secHint').value || '').trim();
+  if (p1.length < 4) { showToast('隐私密码长度至少 4 位'); return; }
+  if (p1 !== p2) { showToast('两次输入的密码不一致'); return; }
+  const salt = uid();
+  saveMobileLock({ enabled: true, salt, hash: CryptoEngine.sha256Hex(salt + ':' + p1), hint });
+  showToast('本机隐私密码锁已开启');
+  render();
+}
+
+function changeMobileLock() {
+  const oldP = (document.getElementById('secOldPwd').value || '').trim();
+  if (CryptoEngine.sha256Hex(mobileLockCfg.salt + ':' + oldP) !== mobileLockCfg.hash) {
+    showToast('当前密码验证失败'); return;
+  }
+  const newP = (document.getElementById('secNewPwd').value || '').trim();
+  const hint = (document.getElementById('secNewHint').value || '').trim();
+  if (newP && newP.length < 4) { showToast('新密码至少 4 位'); return; }
+  const salt = newP ? uid() : mobileLockCfg.salt;
+  const hash = newP ? CryptoEngine.sha256Hex(salt + ':' + newP) : mobileLockCfg.hash;
+  saveMobileLock({ enabled: true, salt, hash, hint });
+  showToast('隐私密码设置已更新');
+  render();
+}
+
+function disableMobileLock() {
+  const oldP = (document.getElementById('secOldPwd').value || '').trim();
+  if (CryptoEngine.sha256Hex(mobileLockCfg.salt + ':' + oldP) !== mobileLockCfg.hash) {
+    showToast('请输入正确的当前密码后再关闭'); return;
+  }
+  saveMobileLock({ enabled: false, salt: '', hash: '', hint: '' });
+  mobileLocked = false;
+  showToast('已关闭本机隐私密码锁');
+  render();
+}
+
+function exportLocalBackupJson() {
+  const jsonText = JSON.stringify(state, null, 2);
+  exportHelperTextFile(`韩老师手机备份_${todayStr()}.json`, jsonText, 'application/json;charset=utf-8', true);
+}
+
+function openRestoreBackupModal() {
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-mask" onclick="if(event.target===this)closeModal()">
+      <div class="modal-sheet">
+        <div class="modal-head"><h3 class="modal-title">从本地备份恢复 (.json)</h3><button class="close-x" onclick="closeModal()">×</button></div>
+        <p style="font-size:12.5px;color:var(--text-2);margin:0 0 12px">选择此前在手机导出的 .json 备份文件，将覆盖当前手机离线数据。</p>
+        <div class="field"><input id="restoreJsonInput" type="file" accept=".json,*/*" class="input" style="padding:7px" /></div>
+        <button class="btn btn-primary btn-block" onclick="doRestoreLocalBackupJson()">确认恢复备份</button>
+      </div>
+    </div>
+  `;
+}
+
+function doRestoreLocalBackupJson() {
+  const f = (document.getElementById('restoreJsonInput') || {}).files && document.getElementById('restoreJsonInput').files[0];
+  if (!f) { showToast('请先选择 .json 备份文件'); return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(String(reader.result || ''));
+      if (!parsed || !Array.isArray(parsed.students)) throw new Error('备份文件格式无效');
+      state = Object.assign(defaultState(), parsed);
+      hydrateQuizFromState();
+      saveState(false);
+      applyTheme(state.meta.theme);
+      closeModal();
+      showToast('本地备份已恢复');
+      render();
+    } catch (e) {
+      showToast(e.message || '恢复备份失败');
+    }
+  };
+  reader.readAsText(f, 'utf-8');
 }
 
 function toggleReminder(ruid) {
@@ -2282,15 +3957,63 @@ function mergeIncomingToMobile(data) {
     state.employment = Array.from(empMap.values());
   }
   state.deleted_employment = Array.from(empTombMap.entries()).map(([sync_uid, deleted_at]) => ({ sync_uid, deleted_at }));
-  if (Array.isArray(data.links) && data.links.length) {
-    const lkMap = new Map(state.links.map(l => [l.url, l]));
-    for (const l of data.links) { if (l.url) lkMap.set(l.url, l); }
-    state.links = Array.from(lkMap.values());
+
+  // 5. 合并自媒体运营内容与删除墓碑
+  if (!Array.isArray(state.deleted_media)) state.deleted_media = [];
+  if (!Array.isArray(state.media_contents)) state.media_contents = [];
+  const mediaTombMap = new Map(state.deleted_media.map(d => [d.sync_uid, d.deleted_at || '']));
+  for (const d of (data.deleted_media || [])) {
+    if (!d || !d.sync_uid) continue;
+    if ((d.deleted_at || '') >= (mediaTombMap.get(d.sync_uid) || '')) mediaTombMap.set(d.sync_uid, d.deleted_at || nowStr());
   }
+  const mediaMap = new Map(state.media_contents.map(m => [m.sync_uid || m.title, m]));
+  for (const [muid, delTs] of mediaTombMap.entries()) {
+    const cur = mediaMap.get(muid);
+    if (cur && (!cur.updated_at || delTs >= cur.updated_at)) mediaMap.delete(muid);
+  }
+  for (const m of (data.media_contents || [])) {
+    const mTomb = m.sync_uid ? mediaTombMap.get(m.sync_uid) : '';
+    if (mTomb && (!m.updated_at || m.updated_at <= mTomb)) continue;
+    if (mTomb && m.updated_at > mTomb) mediaTombMap.delete(m.sync_uid);
+    const k = m.sync_uid || m.title;
+    if (!k) continue;
+    const old = mediaMap.get(k);
+    if (!old || (m.updated_at || '') >= (old.updated_at || '')) mediaMap.set(k, Object.assign({}, old || {}, m, { sync_uid: m.sync_uid || uid() }));
+  }
+  state.deleted_media = Array.from(mediaTombMap.entries()).map(([sync_uid, deleted_at]) => ({ sync_uid, deleted_at }));
+  state.media_contents = Array.from(mediaMap.values());
+
+  // 6. 合并常用链接（尊重删除墓碑）
+  if (!Array.isArray(state.deleted_links)) state.deleted_links = [];
+  const lkTombMap = new Map(state.deleted_links.map(d => [d.url, d.deleted_at || '']));
+  for (const d of (data.deleted_links || [])) {
+    if (d && d.url && (d.deleted_at || '') >= (lkTombMap.get(d.url) || '')) lkTombMap.set(d.url, d.deleted_at || nowStr());
+  }
+  const lkMap = new Map(state.links.map(l => [l.url, l]));
+  for (const durl of lkTombMap.keys()) lkMap.delete(durl);
+  for (const l of (data.links || [])) {
+    if (l && l.url && !lkTombMap.has(l.url)) lkMap.set(l.url, l);
+  }
+  state.deleted_links = Array.from(lkTombMap.entries()).map(([url, deleted_at]) => ({ url, deleted_at }));
+  state.links = Array.from(lkMap.values());
+
+  // 7. 合并热点、题库、错题本与电脑端 01-07 归档目录索引
   if (Array.isArray(data.daily_news) && data.daily_news.length) state.daily_news = data.daily_news;
   if (data.latest_quiz) {
     state.latest_quiz = data.latest_quiz;
     hydrateQuizFromState();
+  }
+  if (Array.isArray(data.wrong_questions) && data.wrong_questions.length) {
+    const wSet = new Set((state.wrong_questions || []).map(w => w.question));
+    for (const w of data.wrong_questions) {
+      if (w && w.question && !wSet.has(w.question)) {
+        state.wrong_questions.push(w);
+        wSet.add(w.question);
+      }
+    }
+  }
+  if (Array.isArray(data.archive_index)) {
+    state.archive_index = data.archive_index;
   }
 
   return { stu: state.students.length, talk: state.talks.length, rem: state.reminders.length };
@@ -2310,10 +4033,15 @@ function doExportSync(shareViaNative) {
         deleted_talks: state.deleted_talks || [],
         deleted_reminders: state.deleted_reminders || [],
         deleted_employment: state.deleted_employment || [],
+        deleted_media: state.deleted_media || [],
+        deleted_links: state.deleted_links || [],
         talks: state.talks,
         reminders: state.reminders,
         employment: state.employment,
-        links: state.links
+        media_contents: state.media_contents || [],
+        links: state.links,
+        wrong_questions: state.wrong_questions || [],
+        latest_quiz: state.latest_quiz
       };
       const encryptedText = CryptoEngine.encryptPackage(payload, pwd);
       const d = new Date();
@@ -2392,7 +4120,7 @@ function getNativeAppVersion() {
       return JSON.parse(window.AndroidBridge.getAppVersionInfo());
     }
   } catch (e) {}
-  return { versionName: '1.4.0', versionCode: 8 };
+  return { versionName: '1.6.0', versionCode: 10 };
 }
 
 function formatApkSize(bytes) {
@@ -4316,6 +6044,7 @@ async function testMobileAiConfig() {
 applyTheme(state.meta.theme);
 updateHeaderAndBadge();
 render();
+renderLockScreen();
 </script>
 </body>
 </html>

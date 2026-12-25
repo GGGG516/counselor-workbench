@@ -1,56 +1,93 @@
 <template>
   <div class="dashboard" v-loading="loading">
-    <!-- 开放式页眉：告别渐变横幅卡片，保留韩老师专属问候 + 一主一次操作 -->
+    <!-- 开放式页眉：问候语 + 快捷高频动作（记谈话 / AI 传任意表 / 新建提醒） -->
     <header class="page-header">
       <div>
         <h1 class="page-title">{{ greetingText }}，{{ teacherName }}</h1>
         <p class="page-meta">{{ todayDisplay }} · 本地台账与归档实时同步</p>
       </div>
       <div class="header-actions">
-        <el-button type="primary" @click="router.push('/talks')">记一次谈话</el-button>
+        <el-button type="primary" @click="router.push('/talks?new=1')">记一次谈话</el-button>
+        <el-button @click="openAiAssistant({ autoPickFile: true })">AI 传表导入</el-button>
         <el-button @click="router.push('/reminders')">新建提醒</el-button>
       </div>
     </header>
 
-    <!-- 四栏关键指标：纯数字层次（tabular-nums），无杂色图标块 -->
-    <section class="stats-grid">
-      <div class="stat-card wb-card" @click="router.push('/students')">
-        <div class="stat-label">在籍带班学生</div>
-        <div class="stat-figure tabular-nums">
-          {{ data.stats.student_total }}<span class="stat-unit">人</span>
+    <!-- 非对称三卡聚焦行：带班四级风险比例 + 毕业落实进度 + 待办与归档 -->
+    <section class="hero-grid">
+      <div class="hero-card hero-focus wb-card" @click="router.push('/students')">
+        <div class="hero-top">
+          <div>
+            <div class="stat-label">在籍带班与关注分布</div>
+            <div class="stat-figure tabular-nums">
+              {{ data.stats.student_total }}<span class="stat-unit">人</span>
+            </div>
+          </div>
+          <div class="due-summary" @click.stop="router.push('/talks')">
+            <div class="due-summary-num tabular-nums" :class="{ alert: data.stats.overdue_talk_count > 0 }">
+              {{ data.stats.due_talk_count }}
+            </div>
+            <div class="due-summary-label">
+              {{ data.stats.overdue_talk_count > 0 ? `待复谈 · 逾期 ${data.stats.overdue_talk_count}` : '待复谈关注' }}
+            </div>
+          </div>
         </div>
-        <div class="stat-sub">累计谈心谈话 {{ data.stats.talk_total }} 次</div>
+
+        <div class="risk-bar" role="img" aria-label="学生风险等级比例分布">
+          <span
+            v-for="seg in riskSegments"
+            :key="seg.key"
+            class="risk-seg"
+            :class="seg.key"
+            :style="{ width: seg.pct + '%' }"
+            :title="`${seg.label}：${seg.count} 人 (${seg.pct}%)`"
+          ></span>
+        </div>
+
+        <div class="risk-legend tabular-nums">
+          <span v-for="seg in riskSegments" :key="seg.key" class="legend-item">
+            <span class="legend-dot" :class="seg.key"></span>
+            <span class="legend-label">{{ seg.label }}</span>
+            <strong class="legend-val">{{ seg.count }}</strong>
+          </span>
+        </div>
       </div>
 
-      <div class="stat-card wb-card" @click="router.push('/talks')">
-        <div class="stat-label">重点复谈关注</div>
-        <div class="stat-figure tabular-nums" :class="{ alert: data.stats.due_talk_count > 0 }">
-          {{ data.stats.due_talk_count }}<span class="stat-unit">人</span>
-        </div>
-        <div class="stat-sub">按风险等级自动提醒复谈</div>
-      </div>
-
-      <div class="stat-card wb-card" @click="router.push('/employment')">
+      <div class="hero-card wb-card" @click="router.push('/employment')">
         <div class="stat-label">毕业去向落实率</div>
         <div class="stat-figure tabular-nums">
           {{ data.stats.emp_rate }}<span class="stat-unit">%</span>
         </div>
-        <div class="stat-sub">已录入毕业生 {{ data.stats.emp_total }} 人</div>
+        <div class="emp-track">
+          <div class="emp-fill" :style="{ width: empBarWidth + '%' }"></div>
+        </div>
+        <div class="stat-sub tabular-nums">
+          已落实 {{ data.stats.emp_done }} / {{ data.stats.emp_total }} 人
+        </div>
       </div>
 
-      <div class="stat-card wb-card" @click="router.push('/archive/01-常规工作材料归档')">
-        <div class="stat-label">本地归档文档</div>
-        <div class="stat-figure tabular-nums">
-          {{ data.stats.archive_files }}<span class="stat-unit">份</span>
+      <div class="hero-card hero-dual wb-card">
+        <div class="dual-item" @click="router.push('/reminders')">
+          <div class="stat-label">待办提醒</div>
+          <div class="stat-figure tabular-nums">
+            {{ data.stats.pending_reminders }}<span class="stat-unit">条</span>
+          </div>
         </div>
-        <div class="stat-sub">当前待办提醒 {{ data.stats.pending_reminders }} 条</div>
+        <div class="dual-sep"></div>
+        <div class="dual-item" @click="router.push('/archive/01-常规工作材料归档')">
+          <div class="stat-label">归档文档</div>
+          <div class="stat-figure tabular-nums">
+            {{ data.stats.archive_files }}<span class="stat-unit">份</span>
+          </div>
+        </div>
+        <div class="stat-sub dual-foot tabular-nums">累计谈心谈话 {{ data.stats.talk_total }} 次</div>
       </div>
     </section>
 
-    <!-- 非对称双栏主内容区（左 62% 事务与情报流，右 38% 练习高光卡与待办工具） -->
+    <!-- 非对称双栏主内容区（左 62% 复谈队列 + 紧凑双标签情报卡，右 38% 题库 + 待办 + 快捷链接） -->
     <section class="main-grid">
       <div class="col-left">
-        <!-- 重点复谈队列 -->
+        <!-- 重点复谈队列：支持一键带学生直达谈话弹窗 -->
         <div class="panel wb-card">
           <div class="panel-header">
             <h2 class="panel-title">需要复谈的重点学生</h2>
@@ -66,7 +103,7 @@
               v-for="item in data.talk_reminders"
               :key="item.id"
               class="list-row clickable"
-              @click="router.push('/talks')"
+              @click="goLogTalk(item)"
             >
               <div class="row-main">
                 <div class="row-primary">
@@ -78,66 +115,97 @@
                   上次谈话 {{ item.last_talk_date || '尚未记录' }}<span v-if="item.last_topic"> · {{ item.last_topic }}</span>
                 </div>
               </div>
-              <div class="row-right tabular-nums">
-                <span class="risk-text" :class="item.risk_level">{{ riskLabel(item.risk_level) }}</span>
-                <span class="due-label" :class="{ overdue: item.overdue }">
-                  {{ item.overdue ? `已逾期 ${Math.abs(item.days_left)} 天` : item.days_left === 0 ? '今日复谈' : `${item.days_left} 天后` }}
-                </span>
+              <div class="row-right-wrap">
+                <div class="row-right tabular-nums">
+                  <span class="risk-text" :class="item.risk_level">{{ riskLabel(item.risk_level) }}</span>
+                  <span class="due-label" :class="{ overdue: item.overdue }">
+                    {{ item.overdue ? `已逾期 ${Math.abs(item.days_left)} 天` : item.days_left === 0 ? '今日复谈' : `${item.days_left} 天后` }}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  class="row-talk-btn"
+                  @click.stop="goLogTalk(item)"
+                >
+                  记录复谈
+                </button>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- 今日时政与思政推送（4 时政 + 2 思政，克制点状分类） -->
+        <!-- 合并紧凑双标签面板：今日时政与思政 / 最近归档文件 -->
         <div class="panel wb-card">
-          <div class="panel-header">
-            <h2 class="panel-title">今日时政与思政要点</h2>
-            <router-link to="/daily-news" class="text-link">阅读详情</router-link>
-          </div>
-
-          <div v-if="data.news.length === 0" class="empty-line">
-            今日内容尚未拉取，前往「每日时政与思政」点击更新即可获取。
-          </div>
-
-          <div v-else class="divider-list">
-            <div
-              v-for="n in data.news"
-              :key="n.id"
-              class="news-row"
-              @click="router.push('/daily-news')"
-            >
-              <span class="news-kind" :class="n.news_type">
-                <span class="kind-dot"></span>
-                <span>{{ n.news_type === 'ideology' ? '思政' : '时政' }}</span>
-              </span>
-              <span class="news-title">{{ n.title }}</span>
-              <span class="news-source">{{ n.source_name }}</span>
+          <div class="panel-header tab-panel-header">
+            <div class="inline-tabs" role="tablist">
+              <button
+                type="button"
+                class="tab-pill"
+                :class="{ active: feedTab === 'news' }"
+                @click="feedTab = 'news'"
+                role="tab"
+                :aria-selected="feedTab === 'news'"
+              >
+                今日时政与思政
+                <span v-if="data.news.length" class="tab-count tabular-nums">{{ data.news.length }}</span>
+              </button>
+              <button
+                type="button"
+                class="tab-pill"
+                :class="{ active: feedTab === 'files' }"
+                @click="feedTab = 'files'"
+                role="tab"
+                :aria-selected="feedTab === 'files'"
+              >
+                最近归档文件
+                <span v-if="data.recent_files.length" class="tab-count tabular-nums">{{ data.recent_files.length }}</span>
+              </button>
             </div>
-          </div>
-        </div>
-
-        <!-- 最近归档文件 -->
-        <div class="panel wb-card">
-          <div class="panel-header">
-            <h2 class="panel-title">最近归档的文件</h2>
-            <router-link to="/archive/01-常规工作材料归档" class="text-link">打开归档库</router-link>
-          </div>
-
-          <div v-if="data.recent_files.length === 0" class="empty-line">
-            本地「归档资料」文件夹暂无文档，进入左侧 01–07 目录拖入文件即可归档。
-          </div>
-
-          <div v-else class="divider-list">
-            <div
-              v-for="f in data.recent_files"
-              :key="f.path"
-              class="list-row clickable"
-              @click="openArchiveFile(f.path)"
+            <router-link
+              :to="feedTab === 'news' ? '/daily-news' : '/archive/01-常规工作材料归档'"
+              class="text-link"
             >
-              <span class="file-name">{{ f.name }}</span>
-              <span class="file-time tabular-nums">{{ f.modified_at }}</span>
-            </div>
+              {{ feedTab === 'news' ? '阅读详情' : '打开归档库' }}
+            </router-link>
           </div>
+
+          <template v-if="feedTab === 'news'">
+            <div v-if="data.news.length === 0" class="empty-line">
+              今日内容尚未拉取，前往「每日时政与思政」点击更新即可获取。
+            </div>
+            <div v-else class="divider-list">
+              <div
+                v-for="n in data.news"
+                :key="n.id"
+                class="news-row"
+                @click="router.push('/daily-news')"
+              >
+                <span class="news-kind" :class="n.news_type">
+                  <span class="kind-dot"></span>
+                  <span>{{ n.news_type === 'ideology' ? '思政' : '时政' }}</span>
+                </span>
+                <span class="news-title">{{ n.title }}</span>
+                <span class="news-source">{{ n.source_name }}</span>
+              </div>
+            </div>
+          </template>
+
+          <template v-else>
+            <div v-if="data.recent_files.length === 0" class="empty-line">
+              本地「归档资料」文件夹暂无文档，进入左侧 01–07 目录拖入文件即可归档。
+            </div>
+            <div v-else class="divider-list">
+              <div
+                v-for="f in data.recent_files"
+                :key="f.path"
+                class="list-row clickable"
+                @click="openArchiveFile(f.path)"
+              >
+                <span class="file-name">{{ f.name }}</span>
+                <span class="file-time tabular-nums">{{ f.modified_at }}</span>
+              </div>
+            </div>
+          </template>
         </div>
       </div>
 
@@ -229,15 +297,30 @@ import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { dashboardApi, archiveApi, remindersApi } from '@/api'
 import { useTheme } from '@/composables/useTheme'
+import { useAiAssistant } from '@/composables/useAiAssistant'
 
 const router = useRouter()
 const { teacherName } = useTheme()
+const { openAiAssistant } = useAiAssistant()
 const loading = ref(false)
+const feedTab = ref('news')
+
 const data = ref({
   today: '',
   stats: {
-    student_total: 0, talk_total: 0, due_talk_count: 0,
-    emp_total: 0, emp_rate: 0, archive_files: 0, pending_reminders: 0
+    student_total: 0,
+    risk_high: 0,
+    risk_key: 0,
+    risk_watch: 0,
+    risk_normal: 0,
+    talk_total: 0,
+    due_talk_count: 0,
+    overdue_talk_count: 0,
+    emp_total: 0,
+    emp_done: 0,
+    emp_rate: 0,
+    archive_files: 0,
+    pending_reminders: 0
   },
   talk_reminders: [],
   reminders: [],
@@ -260,6 +343,26 @@ const todayDisplay = computed(() => {
   return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 ${weeks[d.getDay()]}`
 })
 
+const riskSegments = computed(() => {
+  const s = data.value.stats || {}
+  const high = Number(s.risk_high || 0)
+  const key = Number(s.risk_key || 0)
+  const watch = Number(s.risk_watch || 0)
+  const normal = Number(s.risk_normal || 0)
+  const total = Math.max(high + key + watch + normal, 1)
+  return [
+    { key: 'high', label: '高危', count: high, pct: Math.round((high / total) * 1000) / 10 },
+    { key: 'key', label: '重点', count: key, pct: Math.round((key / total) * 1000) / 10 },
+    { key: 'watch', label: '关注', count: watch, pct: Math.round((watch / total) * 1000) / 10 },
+    { key: 'normal', label: '正常', count: normal, pct: Math.round((normal / total) * 1000) / 10 }
+  ]
+})
+
+const empBarWidth = computed(() => {
+  const r = Number(data.value.stats?.emp_rate || 0)
+  return Math.max(0, Math.min(100, r))
+})
+
 async function loadDashboard() {
   loading.value = true
   try {
@@ -267,6 +370,16 @@ async function loadDashboard() {
   } catch (e) {} finally {
     loading.value = false
   }
+}
+
+function goLogTalk(item) {
+  router.push({
+    path: '/talks',
+    query: {
+      student_id: String(item.id),
+      risk_level: item.risk_level || 'normal'
+    }
+  })
 }
 
 async function openArchiveFile(path) {
@@ -307,7 +420,6 @@ onMounted(loadDashboard)
   gap: 20px;
 }
 
-/* 开放式页眉 */
 .page-header {
   display: flex;
   align-items: flex-end;
@@ -338,32 +450,86 @@ onMounted(loadDashboard)
   gap: 8px;
 }
 
-/* 四栏数字统计卡（纯数字层次） */
-.stats-grid {
+/* 非对称三卡聚焦行 */
+.hero-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
+  grid-template-columns: 1.38fr 0.95fr 1fr;
+  gap: 14px;
 }
 
-@media (max-width: 1024px) {
-  .stats-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+@media (max-width: 900px) {
+  .hero-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .hero-focus {
+    grid-column: 1 / -1;
   }
 }
 
-.stat-card {
-  padding: 20px;
-  cursor: pointer;
+@media (max-width: 640px) {
+  .hero-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
-.stat-card:hover {
+.hero-card {
+  padding: 20px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.hero-card:hover {
   border-color: var(--wb-border-strong);
+}
+
+.hero-focus {
+  border-left: 3px solid var(--wb-primary);
+}
+
+.hero-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.due-summary {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--wb-bg-soft);
+  border: 1px solid var(--wb-border);
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.due-summary:hover {
+  border-color: var(--wb-primary);
+}
+
+.due-summary-num {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--wb-text-primary);
+}
+
+.due-summary-num.alert {
+  color: var(--wb-semantic-danger);
+}
+
+.due-summary-label {
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--wb-text-secondary);
 }
 
 .stat-label {
   font-size: 13px;
   font-weight: 500;
   color: var(--wb-text-secondary);
+  white-space: nowrap;
 }
 
 .stat-figure {
@@ -372,10 +538,6 @@ onMounted(loadDashboard)
   font-weight: 600;
   line-height: 1.1;
   color: var(--wb-text-primary);
-}
-
-.stat-figure.alert {
-  color: var(--wb-semantic-danger);
 }
 
 .stat-unit {
@@ -389,6 +551,104 @@ onMounted(loadDashboard)
   margin-top: 8px;
   font-size: 12px;
   color: var(--wb-text-muted);
+}
+
+.risk-bar {
+  margin-top: 14px;
+  height: 8px;
+  border-radius: 99px;
+  background: var(--wb-bg-soft);
+  overflow: hidden;
+  display: flex;
+}
+
+.risk-seg {
+  height: 100%;
+  transition: width 0.25s var(--wb-ease);
+}
+
+.risk-seg.high { background: var(--wb-risk-high); }
+.risk-seg.key { background: var(--wb-risk-key); }
+.risk-seg.watch { background: var(--wb-risk-watch); }
+.risk-seg.normal { background: var(--wb-risk-normal); }
+
+.risk-legend {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  font-size: 11.5px;
+  color: var(--wb-text-secondary);
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.legend-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.legend-dot.high { background: var(--wb-risk-high); }
+.legend-dot.key { background: var(--wb-risk-key); }
+.legend-dot.watch { background: var(--wb-risk-watch); }
+.legend-dot.normal { background: var(--wb-risk-normal); }
+
+.legend-val {
+  color: var(--wb-text-primary);
+  font-weight: 600;
+}
+
+.emp-track {
+  margin-top: 16px;
+  height: 8px;
+  border-radius: 99px;
+  background: var(--wb-bg-soft);
+  overflow: hidden;
+}
+
+.emp-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: var(--wb-primary);
+  transition: width 0.25s var(--wb-ease);
+}
+
+.hero-dual {
+  cursor: default;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  grid-template-rows: 1fr auto;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.dual-item {
+  cursor: pointer;
+  padding: 4px 2px;
+  border-radius: 8px;
+}
+
+.dual-item:hover .stat-label {
+  color: var(--wb-primary);
+}
+
+.dual-sep {
+  width: 1px;
+  height: 44px;
+  background: var(--wb-border);
+}
+
+.dual-foot {
+  grid-column: 1 / -1;
+  margin-top: 2px;
+  padding-top: 10px;
+  border-top: 1px solid var(--wb-border);
 }
 
 /* 主双栏 */
@@ -426,6 +686,49 @@ onMounted(loadDashboard)
   margin-bottom: 12px;
 }
 
+.tab-panel-header {
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.inline-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--wb-bg-soft);
+  border: 1px solid var(--wb-border);
+}
+
+.tab-pill {
+  height: 28px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--wb-text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: background-color var(--wb-dur-fast) var(--wb-ease),
+              color var(--wb-dur-fast) var(--wb-ease);
+}
+
+.tab-pill.active {
+  background: var(--wb-bg-card);
+  color: var(--wb-text-primary);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+.tab-count {
+  font-size: 11px;
+  color: var(--wb-text-muted);
+}
+
 .panel-title {
   margin: 0;
   font-size: 15px;
@@ -451,7 +754,6 @@ onMounted(loadDashboard)
   line-height: 1.65;
 }
 
-/* 清爽分割线列表 */
 .divider-list {
   display: flex;
   flex-direction: column;
@@ -484,6 +786,11 @@ onMounted(loadDashboard)
   background: var(--wb-bg-soft);
 }
 
+.row-main {
+  min-width: 0;
+  flex: 1;
+}
+
 .row-primary {
   display: flex;
   align-items: center;
@@ -498,9 +805,9 @@ onMounted(loadDashboard)
   background: var(--wb-text-muted);
 }
 
-.risk-dot.high { background: var(--wb-semantic-danger); }
-.risk-dot.key { background: var(--wb-semantic-warn); }
-.risk-dot.watch { background: var(--wb-primary); }
+.risk-dot.high { background: var(--wb-risk-high); }
+.risk-dot.key { background: var(--wb-risk-key); }
+.risk-dot.watch { background: var(--wb-risk-watch); }
 
 .row-name {
   font-size: 14px;
@@ -518,6 +825,16 @@ onMounted(loadDashboard)
   padding-left: 14px;
   font-size: 12.5px;
   color: var(--wb-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.row-right-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
 }
 
 .row-right {
@@ -525,7 +842,25 @@ onMounted(loadDashboard)
   flex-direction: column;
   align-items: flex-end;
   gap: 2px;
-  flex-shrink: 0;
+}
+
+.row-talk-btn {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid var(--wb-border-strong);
+  background: var(--wb-bg-card);
+  color: var(--wb-primary);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--wb-dur-fast) var(--wb-ease),
+              border-color var(--wb-dur-fast) var(--wb-ease);
+}
+
+.row-talk-btn:hover {
+  border-color: var(--wb-primary);
+  background: var(--wb-primary-soft);
 }
 
 .risk-text {
@@ -533,9 +868,9 @@ onMounted(loadDashboard)
   font-weight: 500;
 }
 
-.risk-text.high { color: var(--wb-semantic-danger); }
-.risk-text.key { color: var(--wb-semantic-warn); }
-.risk-text.watch { color: var(--wb-primary); }
+.risk-text.high { color: var(--wb-risk-high); font-weight: 600; }
+.risk-text.key { color: var(--wb-risk-key); }
+.risk-text.watch { color: var(--wb-risk-watch); }
 
 .due-label {
   font-size: 12px;
@@ -543,11 +878,10 @@ onMounted(loadDashboard)
 }
 
 .due-label.overdue {
-  color: var(--wb-semantic-danger);
-  font-weight: 500;
+  color: var(--wb-primary);
+  font-weight: 600;
 }
 
-/* 新闻条目：极简圆点区分时政与思政 */
 .news-row {
   display: flex;
   align-items: center;
@@ -623,7 +957,6 @@ onMounted(loadDashboard)
   color: var(--wb-text-muted);
 }
 
-/* 高光时刻卡：素能大赛每日一练 */
 .quiz-moment {
   border-top: 2px solid var(--wb-primary);
 }
@@ -641,12 +974,18 @@ onMounted(loadDashboard)
 .quiz-breakdown {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
+  gap: 6px;
   margin: 12px 0 16px;
 }
 
+@media (max-width: 1120px) {
+  .quiz-breakdown {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .qb-cell {
-  padding: 12px 8px;
+  padding: 10px 4px;
   border-radius: 8px;
   background: var(--wb-bg-soft);
   border: 1px solid var(--wb-border);
@@ -662,7 +1001,8 @@ onMounted(loadDashboard)
 
 .qb-label {
   margin-top: 4px;
-  font-size: 12px;
+  font-size: 11.5px;
+  white-space: nowrap;
   color: var(--wb-text-secondary);
 }
 
@@ -671,7 +1011,6 @@ onMounted(loadDashboard)
   height: 36px;
 }
 
-/* 待办列表 */
 .todo-row {
   display: flex;
   align-items: flex-start;
@@ -702,7 +1041,6 @@ onMounted(loadDashboard)
   color: var(--wb-text-muted);
 }
 
-/* 快捷链接：双列 6 项对称整齐 */
 .quick-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -758,12 +1096,8 @@ onMounted(loadDashboard)
     font-size: 20px;
   }
 
-  .stats-grid {
-    gap: 10px;
-  }
-
-  .stat-card {
-    padding: 14px;
+  .hero-card {
+    padding: 16px;
   }
 
   .stat-figure {
@@ -774,7 +1108,8 @@ onMounted(loadDashboard)
     padding: 16px;
   }
 
-  .news-source {
+  .news-source,
+  .row-talk-btn {
     display: none;
   }
 

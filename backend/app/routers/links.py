@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
-from app.database import db_session
+from app.database import clear_tombstone, db_session, record_tombstone
 
 router = APIRouter(prefix="/api/links", tags=["links"])
 
@@ -42,6 +42,7 @@ def create_link(payload: LinkPayload):
     if not url.startswith(("http://", "https://")):
         url = "https://" + url
     with db_session() as conn:
+        clear_tombstone(conn, "link", url)
         cur = conn.execute(
             """
             INSERT INTO quick_links (category, title, url, description, icon, sort_order)
@@ -90,6 +91,9 @@ def update_link(link_id: int, payload: LinkPayload):
 @router.delete("/{link_id}")
 def delete_link(link_id: int):
     with db_session() as conn:
+        row = conn.execute("SELECT url FROM quick_links WHERE id = ?", (link_id,)).fetchone()
+        if row and row["url"]:
+            record_tombstone(conn, "link", row["url"])
         cur = conn.execute("DELETE FROM quick_links WHERE id = ?", (link_id,))
         if cur.rowcount == 0:
             raise HTTPException(status_code=404, detail="链接不存在")

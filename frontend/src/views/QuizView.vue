@@ -471,13 +471,13 @@ onMounted(() => {
 
 .analysis-box.ok {
   background: var(--wb-semantic-ok-bg);
-  border: 1px solid rgba(21, 128, 61, 0.22);
+  border: 1px solid var(--wb-semantic-ok-border);
   color: var(--wb-semantic-ok);
 }
 
 .analysis-box.err {
   background: var(--wb-semantic-danger-bg);
-  border: 1px solid rgba(185, 28, 28, 0.22);
+  border: 1px solid var(--wb-semantic-danger-border);
   color: var(--wb-semantic-danger);
 }
 

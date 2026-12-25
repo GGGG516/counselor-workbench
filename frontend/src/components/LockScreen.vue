@@ -117,7 +117,7 @@ onMounted(() => {
   height: 40px;
   border-radius: 10px;
   background: var(--wb-primary);
-  color: #FFFFFF;
+  color: var(--wb-on-primary);
   display: flex;
   align-items: center;
   justify-content: center;

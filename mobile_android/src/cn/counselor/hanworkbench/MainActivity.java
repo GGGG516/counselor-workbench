@@ -50,6 +50,7 @@ public class MainActivity extends Activity {
     private static final String UPDATE_APK_CACHE_NAME = "han_workbench_update.apk";
     private static final int MAX_SYNC_FILE_BYTES = 20 * 1024 * 1024;
 
+    private FrameLayout rootContainer;
     private WebView webView;
     private ValueCallback<Uri[]> filePathCallback;
     private boolean pageReady = false;
@@ -62,16 +63,16 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        // 根容器背景与顶栏/底栏统一为纯净白，确保状态栏和底部手势条区域视觉自然衔接
-        FrameLayout rootContainer = new FrameLayout(this);
-        rootContainer.setBackgroundColor(Color.WHITE);
+        // 根容器背景与顶栏/底栏默认衔接苹果极简白 #F5F5F7，运行时随 JS 黑白主题动态切换
+        rootContainer = new FrameLayout(this);
+        rootContainer.setBackgroundColor(Color.parseColor("#F5F5F7"));
         rootContainer.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
         ));
 
         webView = new WebView(this);
-        webView.setBackgroundColor(Color.parseColor("#F6F7F9"));
+        webView.setBackgroundColor(Color.parseColor("#F5F5F7"));
         webView.setLayoutParams(new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
@@ -97,27 +98,8 @@ public class MainActivity extends Activity {
             rootContainer.requestApplyInsets();
         }
 
-        // 浅色状态栏/导航栏深色图标（兼容 Android 8 ~ Android 16，post 确保 DecorView 挂载后生效）
-        getWindow().setStatusBarColor(Color.WHITE);
-        getWindow().setNavigationBarColor(Color.WHITE);
-        rootContainer.post(() -> {
-            if (Build.VERSION.SDK_INT >= 30) {
-                WindowInsetsController controller = getWindow().getInsetsController();
-                if (controller != null) {
-                    controller.setSystemBarsAppearance(
-                            WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-                                    | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
-                            WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-                                    | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-                    );
-                }
-            } else if (Build.VERSION.SDK_INT >= 27) {
-                View decor = getWindow().getDecorView();
-                decor.setSystemUiVisibility(
-                        View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
-                );
-            }
-        });
+        // 初始化浅色状态栏/导航栏深色图标（兼容 Android 8 ~ Android 16，随后可由 JS setSystemBarDark 动态切换）
+        applySystemBarAppearance(false);
 
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -410,7 +392,40 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void applySystemBarAppearance(final boolean isDark) {
+        int bgColor = isDark ? Color.BLACK : Color.parseColor("#F5F5F7");
+        getWindow().setStatusBarColor(bgColor);
+        getWindow().setNavigationBarColor(bgColor);
+        if (rootContainer != null) {
+            rootContainer.setBackgroundColor(bgColor);
+        }
+        if (webView != null) {
+            webView.setBackgroundColor(bgColor);
+        }
+        View target = rootContainer != null ? rootContainer : getWindow().getDecorView();
+        target.post(() -> {
+            if (Build.VERSION.SDK_INT >= 30) {
+                WindowInsetsController controller = getWindow().getInsetsController();
+                if (controller != null) {
+                    int mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                            | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                    controller.setSystemBarsAppearance(isDark ? 0 : mask, mask);
+                }
+            } else if (Build.VERSION.SDK_INT >= 27) {
+                View decor = getWindow().getDecorView();
+                int flags = decor.getSystemUiVisibility();
+                int lightMask = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                decor.setSystemUiVisibility(isDark ? (flags & ~lightMask) : (flags | lightMask));
+            }
+        });
+    }
+
     private final class AndroidBridge {
+        @JavascriptInterface
+        public void setSystemBarDark(final boolean isDark) {
+            runOnUiThread(() -> applySystemBarAppearance(isDark));
+        }
+
         @JavascriptInterface
         public void saveState(String json) {
             if (json == null) return;
@@ -641,9 +656,32 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public String exportTextFile(String filename, String content, String mimeType, boolean share) {
+            try {
+                String safeName = (filename == null ? "" : filename).replaceAll("[\\\\/:*?\"<>|]", "_").trim();
+                if (safeName.isEmpty()) safeName = "工作台导出.txt";
+                String mime = (mimeType == null || mimeType.trim().isEmpty()) ? "text/plain;charset=utf-8" : mimeType.trim();
+                byte[] data = (content == null ? "" : content).getBytes(StandardCharsets.UTF_8);
+                String savedHint = "";
+                try {
+                    savedHint = saveToDownloads(safeName, data, mime);
+                } catch (Exception dlErr) {
+                    if (!share) throw dlErr;
+                }
+                if (!share) {
+                    return "已保存到手机下载目录：" + savedHint;
+                }
+                shareCachedFile(safeName, data, mime, "分享或使用其他应用打开 " + safeName);
+                return "已保存并打开分享菜单";
+            } catch (Exception e) {
+                return "ERR:导出失败（" + e.getMessage() + "）";
+            }
+        }
+
+        @JavascriptInterface
         public String getAppVersionInfo() {
-            String vName = "1.4.0";
-            int vCode = 8;
+            String vName = "1.5.0";
+            int vCode = 9;
             try {
                 PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
                 if (pi.versionName != null) vName = pi.versionName;
@@ -660,8 +698,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void checkAppUpdateAsync() {
             new Thread(() -> {
-                String vName = "1.4.0";
-                int vCode = 8;
+                String vName = "1.5.0";
+                int vCode = 9;
                 try {
                     PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
                     if (pi.versionName != null) vName = pi.versionName;

@@ -59,10 +59,10 @@ def _sdf_rounded_box(px, py, cx, cy, hx, hy, r):
 
 
 def make_png_icon(size: int, out_path: Path):
-    """生成抗锯齿清雅书院风格图标（#1E4E79 圆角方徽 + 简约白色书页与书签徽记）"""
+    """生成抗锯齿 Apple 极简黑白风格图标（#1D1D1F 纯黑圆角方徽 + 极简纯白书页与书脊线条）"""
     rows = []
     half = size / 2.0
-    bg_r, bg_g, bg_b = 30, 78, 121  # 清雅书院主色 #1E4E79
+    bg_r, bg_g, bg_b = 29, 29, 31  # Apple 墨黑 #1D1D1F
     pad = size * 0.04
     box_half = half - pad
     corner_r = size * 0.22
@@ -79,13 +79,13 @@ def make_png_icon(size: int, out_path: Path):
 
         # 2. 极淡内框线
         d_inner = _sdf_rounded_box(nx * size, ny * size, half, half, box_half - size * 0.065, box_half - size * 0.065, corner_r * 0.72)
-        if abs(d_inner) < 1.2:
-            t = max(0.0, 1.0 - abs(d_inner) / 1.2) * 0.20
+        if abs(d_inner) < 1.1:
+            t = max(0.0, 1.0 - abs(d_inner) / 1.1) * 0.14
             r = r * (1 - t) + 255 * t
             g = g * (1 - t) + 255 * t
             b = b * (1 - t) + 255 * t
 
-        # 3. 极简白色书册线框 + 中脊 + 书页横纹（象征辅导员工作手账）
+        # 3. 极简白色书册线框 + 中脊 + 书页横纹
         d_book = _sdf_rounded_box(nx, ny, 0.50, 0.50, 0.24, 0.26, 0.045)
         stroke = 0.022
         is_book_stroke = abs(d_book) < stroke
@@ -98,13 +98,13 @@ def make_png_icon(size: int, out_path: Path):
         is_line2 = (0.43 <= nx <= 0.65) and (abs(ny - 0.50) < 0.017)
         is_line3 = (0.43 <= nx <= 0.58) and (abs(ny - 0.61) < 0.017)
 
-        # 右上角暖米色小书签角标
+        # 右上角柔白小书签角标
         is_bookmark = (0.58 <= nx <= 0.65) and (0.24 <= ny <= 0.33)
 
         if is_bookmark:
-            r, g, b = 236.0, 206.0, 146.0  # 温润书院暖金
+            r, g, b = 210.0, 210.0, 215.0  # Apple 银灰
         elif is_book_stroke or is_spine or is_line1 or is_line2 or is_line3:
-            r, g, b = 255.0, 255.0, 255.0
+            r, g, b = 245.0, 245.0, 247.0
 
         return (r, g, b, alpha_outer)
 
@@ -209,8 +209,8 @@ def main():
         "--java", gen_dir,
         "--min-sdk-version", "26",
         "--target-sdk-version", "35",
-        "--version-code", "8",
-        "--version-name", "1.4.0",
+        "--version-code", "10",
+        "--version-name", "1.6.0",
         res_zip,
     ], cwd=stage)
 

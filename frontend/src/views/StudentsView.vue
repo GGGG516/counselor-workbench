@@ -1,5 +1,7 @@
 <template>
   <div class="students-page">
+    <RosterSwitch />
+
     <!-- 顶部统计筛选卡片 -->
     <section class="summary-strip">
       <div
@@ -80,18 +82,30 @@
             <el-icon><Delete /></el-icon>
             <span>批量删除（{{ selectedIds.length }}）</span>
           </el-button>
-          <el-button @click="downloadTemplate">
-            <el-icon><Download /></el-icon>
-            <span>下载 Excel 模板</span>
+          <el-button @click="openAiAssistant({ autoPickFile: true })">
+            <el-icon><MagicStick /></el-icon>
+            <span>AI 传任意表</span>
           </el-button>
-          <el-button @click="openImportDialog">
-            <el-icon><Upload /></el-icon>
-            <span>一键导入学生</span>
-          </el-button>
-          <el-button @click="exportExcel">
-            <el-icon><Document /></el-icon>
-            <span>导出台账</span>
-          </el-button>
+          <el-dropdown trigger="click" @command="onExcelCommand">
+            <el-button>
+              <el-icon><Document /></el-icon>
+              <span>Excel 工具</span>
+              <el-icon class="el-icon--right"><ArrowDown /></el-icon>
+            </el-button>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item command="template">
+                  <el-icon><Download /></el-icon>下载标准模板
+                </el-dropdown-item>
+                <el-dropdown-item command="import">
+                  <el-icon><Upload /></el-icon>标准模板导入
+                </el-dropdown-item>
+                <el-dropdown-item command="export" divided>
+                  <el-icon><Document /></el-icon>导出当前台账
+                </el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
           <el-button type="primary" @click="openStudentDialog(null)">
             <el-icon><Plus /></el-icon>
             <span>新增学生</span>
@@ -149,7 +163,7 @@
 
         <template #empty>
           <div class="empty-tip">
-            暂无学生数据。可点击右上角「一键导入学生」批量导入，或点「新增学生」单条录入。
+            暂无学生数据。可点击右上角「AI 传任意表」或「Excel 工具」批量导入，也可点「新增学生」单条录入。
           </div>
         </template>
       </el-table>
@@ -502,6 +516,16 @@ import { ref, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { studentsApi, talksApi, settingsApi } from '@/api'
 import { getLocalDateStr } from '@/utils/date'
+import { useAiAssistant } from '@/composables/useAiAssistant'
+import RosterSwitch from '@/components/RosterSwitch.vue'
+
+const { openAiAssistant } = useAiAssistant()
+
+function onExcelCommand(cmd) {
+  if (cmd === 'template') downloadTemplate()
+  else if (cmd === 'import') openImportDialog()
+  else if (cmd === 'export') exportExcel()
+}
 
 const loading = ref(false)
 const students = ref([])
@@ -805,10 +829,10 @@ onMounted(() => {
   color: var(--wb-text-primary);
 }
 
-.sum-card.risk-high .sum-num { color: var(--wb-semantic-danger); }
-.sum-card.risk-key .sum-num { color: var(--wb-semantic-warn); }
-.sum-card.risk-watch .sum-num { color: var(--wb-primary); }
-.sum-card.risk-normal .sum-num { color: var(--wb-semantic-ok); }
+.sum-card.risk-high .sum-num { color: var(--wb-risk-high); }
+.sum-card.risk-key .sum-num { color: var(--wb-risk-key); }
+.sum-card.risk-watch .sum-num { color: var(--wb-risk-watch); }
+.sum-card.risk-normal .sum-num { color: var(--wb-text-muted); }
 
 .main-panel {
   padding: 18px 20px;
@@ -954,7 +978,7 @@ onMounted(() => {
   height: 52px;
   border-radius: 14px;
   background: var(--wb-primary);
-  color: #fff;
+  color: var(--wb-on-primary);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1066,7 +1090,7 @@ onMounted(() => {
 .call-btn.primary {
   background: var(--wb-primary);
   border-color: var(--wb-primary);
-  color: #fff;
+  color: var(--wb-on-primary);
 }
 
 .mobile-stu-list {

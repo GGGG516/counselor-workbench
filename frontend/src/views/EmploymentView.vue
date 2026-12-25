@@ -1,5 +1,7 @@
 <template>
   <div class="emp-page">
+    <RosterSwitch />
+
     <!-- 顶部关键指标 -->
     <section class="kpi-grid">
       <div class="kpi-card wb-card">
@@ -71,18 +73,30 @@
 
         <div class="actions">
           <input ref="importInputRef" type="file" accept=".xlsx,.xlsm" style="display: none" @change="handleImport" />
-          <el-button @click="downloadTemplate">
-            <el-icon><Download /></el-icon>
-            <span>下载模板</span>
+          <el-button @click="openAiAssistant({ autoPickFile: true })">
+            <el-icon><MagicStick /></el-icon>
+            <span>AI 传就业表</span>
           </el-button>
-          <el-button @click="importInputRef?.click()">
-            <el-icon><Upload /></el-icon>
-            <span>导入 Excel</span>
-          </el-button>
-          <el-button @click="exportExcel">
-            <el-icon><Document /></el-icon>
-            <span>导出报表</span>
-          </el-button>
+          <el-dropdown trigger="click" @command="onExcelCommand">
+            <el-button>
+              <el-icon><Document /></el-icon>
+              <span>Excel 工具</span>
+              <el-icon class="el-icon--right"><ArrowDown /></el-icon>
+            </el-button>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item command="template">
+                  <el-icon><Download /></el-icon>下载标准模板
+                </el-dropdown-item>
+                <el-dropdown-item command="import">
+                  <el-icon><Upload /></el-icon>标准模板导入
+                </el-dropdown-item>
+                <el-dropdown-item command="export" divided>
+                  <el-icon><Document /></el-icon>导出就业报表
+                </el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
           <el-button type="primary" @click="openDialog(null)">
             <el-icon><Plus /></el-icon>
             <span>新增记录</span>
@@ -196,8 +210,17 @@ import * as echarts from 'echarts'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { employmentApi } from '@/api'
 import { useTheme } from '@/composables/useTheme'
+import { useAiAssistant } from '@/composables/useAiAssistant'
+import RosterSwitch from '@/components/RosterSwitch.vue'
 
 const { currentTheme } = useTheme()
+const { openAiAssistant } = useAiAssistant()
+
+function onExcelCommand(cmd) {
+  if (cmd === 'template') downloadTemplate()
+  else if (cmd === 'import') importInputRef.value?.click()
+  else if (cmd === 'export') exportExcel()
+}
 const thirdChartMode = ref('city')
 
 const statusOptions = ['已签约', '升学考研', '出国出境', '考公考编', '自由职业', '自主创业', '待就业']
@@ -257,32 +280,43 @@ async function loadStats() {
   } catch (e) {}
 }
 
-function getThemePrimary() {
+function getThemePalette() {
   const cs = getComputedStyle(document.documentElement)
-  return {
-    primary: cs.getPropertyValue('--wb-primary').trim() || '#25578A',
-    accent: cs.getPropertyValue('--wb-accent').trim() || '#3B82C4'
-  }
+  const isDark = document.documentElement.getAttribute('data-theme') === 'apple-dark'
+  const primary = cs.getPropertyValue('--wb-primary').trim() || (isDark ? '#F5F5F7' : '#1D1D1F')
+  const cardBg = cs.getPropertyValue('--wb-bg-card').trim() || (isDark ? '#1C1C1E' : '#FFFFFF')
+  const textSub = cs.getPropertyValue('--wb-text-secondary').trim() || (isDark ? '#AEAEB2' : '#515154')
+  const textMuted = cs.getPropertyValue('--wb-text-muted').trim() || (isDark ? '#8E8E93' : '#86868B')
+  const line = cs.getPropertyValue('--wb-border').trim() || (isDark ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.08)')
+  const palette = isDark
+    ? ['#F5F5F7', '#D1D1D6', '#AEAEB2', '#8E8E93', '#6E6E73', '#48484A', '#3A3A3C']
+    : ['#1D1D1F', '#3A3A3C', '#515154', '#717176', '#86868B', '#AEAEB2', '#D2D2D7']
+  return { primary, accent: palette[2], cardBg, textSub, textMuted, line, palette }
 }
 
 function renderCharts() {
   charts.forEach((c) => c.dispose())
   charts = []
 
-  const { primary, accent } = getThemePrimary()
-  const palette = [primary, accent, '#2F855A', '#D69E2E', '#C05621', '#6B46C1', '#94A3B8']
+  const { primary, accent, cardBg, textSub, textMuted, line, palette } = getThemePalette()
+  const tooltipStyle = {
+    backgroundColor: cardBg,
+    borderColor: line,
+    borderWidth: 1,
+    textStyle: { color: primary, fontSize: 12 }
+  }
 
   if (statusChartRef.value) {
     const c1 = echarts.init(statusChartRef.value)
     c1.setOption({
       color: palette,
-      tooltip: { trigger: 'item', formatter: '{b}: {c}人 ({d}%)' },
-      legend: { bottom: 0, textStyle: { fontSize: 11 } },
+      tooltip: { ...tooltipStyle, trigger: 'item', formatter: '{b}: {c}人 ({d}%)' },
+      legend: { bottom: 0, textStyle: { fontSize: 11, color: textSub } },
       series: [{
         type: 'pie',
-        radius: ['42%', '68%'],
+        radius: ['44%', '70%'],
         center: ['50%', '43%'],
-        itemStyle: { borderRadius: 6, borderColor: '#fff', borderWidth: 2 },
+        itemStyle: { borderRadius: 6, borderColor: cardBg, borderWidth: 2 },
         label: { show: false },
         data: stats.value.by_status.length ? stats.value.by_status : [{ name: '暂无数据', value: 0 }]
       }]
@@ -299,24 +333,30 @@ function renderCharts() {
           type: 'text',
           left: 'center',
           top: 'middle',
-          style: { text: '暂无班级就业数据', fill: '#94A3B8', fontSize: 13 }
+          style: { text: '暂无班级就业数据', fill: textMuted, fontSize: 13 }
         }]
       })
     } else {
       c2.setOption({
         color: [primary],
-        tooltip: { trigger: 'axis', formatter: '{b}: {c}%' },
+        tooltip: { ...tooltipStyle, trigger: 'axis', formatter: '{b}: {c}%' },
         grid: { left: 42, right: 16, top: 20, bottom: 20, containLabel: true },
         xAxis: {
           type: 'category',
           data: cls.map((x) => x.class_name),
-          axisLabel: { fontSize: 11, interval: 0, rotate: cls.length > 4 ? 20 : 0 }
+          axisLine: { lineStyle: { color: line } },
+          axisLabel: { color: textSub, fontSize: 11, interval: 0, rotate: cls.length > 4 ? 20 : 0 }
         },
-        yAxis: { type: 'value', max: 100, axisLabel: { formatter: '{value}%' } },
+        yAxis: {
+          type: 'value',
+          max: 100,
+          splitLine: { lineStyle: { color: line } },
+          axisLabel: { color: textMuted, formatter: '{value}%' }
+        },
         series: [{
           type: 'bar',
           barMaxWidth: 32,
-          itemStyle: { borderRadius: [6, 6, 0, 0] },
+          itemStyle: { borderRadius: [8, 8, 0, 0] },
           data: cls.map((x) => x.rate)
         }]
       })
@@ -335,7 +375,7 @@ function renderCharts() {
           top: 'middle',
           style: {
             text: thirdChartMode.value === 'city' ? '暂无就业地区分布数据' : '暂无就业行业分布数据',
-            fill: '#94A3B8',
+            fill: textMuted,
             fontSize: 13
           }
         }]
@@ -343,18 +383,24 @@ function renderCharts() {
     } else {
       c3.setOption({
         color: [accent],
-        tooltip: { trigger: 'axis' },
+        tooltip: { ...tooltipStyle, trigger: 'axis' },
         grid: { left: 68, right: 20, top: 16, bottom: 26, containLabel: true },
-        xAxis: { type: 'value', minInterval: 1 },
+        xAxis: {
+          type: 'value',
+          minInterval: 1,
+          splitLine: { lineStyle: { color: line } },
+          axisLabel: { color: textMuted }
+        },
         yAxis: {
           type: 'category',
           data: listData.map((x) => x.name).reverse(),
-          axisLabel: { fontSize: 11.5 }
+          axisLine: { lineStyle: { color: line } },
+          axisLabel: { color: textSub, fontSize: 11.5 }
         },
         series: [{
           type: 'bar',
           barMaxWidth: 18,
-          itemStyle: { borderRadius: [0, 6, 6, 0] },
+          itemStyle: { borderRadius: [0, 8, 8, 0] },
           data: listData.map((x) => x.value).reverse()
         }]
       })

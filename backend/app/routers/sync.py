@@ -10,7 +10,7 @@ from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel
 
-from app.config import BACKUP_DIR, DB_PATH
+from app.config import ARCHIVE_DIR, BACKUP_DIR, DB_PATH
 from app.database import _ensure_sync_columns, clear_tombstone, db_session, record_tombstone
 from app.routers.backup import _write_atomic_db_to_zip
 from app.routers.talks import _sync_student_risk
@@ -35,6 +35,38 @@ def _auto_snapshot_before_merge():
     with zipfile.ZipFile(snap_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         _write_atomic_db_to_zip(zf)
     return snap_name
+
+
+def _collect_archive_index(limit: int = 600):
+    """仅采集 01-07 归档目录的轻量文件清单索引（不含任何文件内容），供手机端随身查档。"""
+    items = []
+    if not ARCHIVE_DIR.exists():
+        return items
+    for root_dir in sorted(ARCHIVE_DIR.iterdir()):
+        if not root_dir.is_dir() or root_dir.name.startswith("."):
+            continue
+        cat = root_dir.name
+        for p in sorted(root_dir.rglob("*")):
+            if p.is_dir() or p.name.startswith("."):
+                continue
+            try:
+                st = p.stat()
+                rel = p.relative_to(root_dir).as_posix()
+                parts = rel.split("/")
+                subdir = parts[0] if len(parts) > 1 else ""
+                items.append({
+                    "category": cat,
+                    "subdir": subdir,
+                    "name": p.name,
+                    "rel_path": f"{cat}/{rel}",
+                    "size": st.st_size,
+                    "modified_at": datetime.fromtimestamp(st.st_mtime).strftime("%Y-%m-%d %H:%M"),
+                })
+                if len(items) >= limit:
+                    return items
+            except OSError:
+                continue
+    return items
 
 
 @router.post("/export")
@@ -129,6 +161,32 @@ def export_sync_package(payload: ExportSyncPayload):
                 "SELECT entity_key, deleted_at FROM sync_tombstones WHERE entity_type = 'employment'"
             ).fetchall()
         ]
+        deleted_media = [
+            {"sync_uid": r["entity_key"], "deleted_at": r["deleted_at"]}
+            for r in conn.execute(
+                "SELECT entity_key, deleted_at FROM sync_tombstones WHERE entity_type = 'media'"
+            ).fetchall()
+        ]
+        deleted_links = [
+            {"url": r["entity_key"], "deleted_at": r["deleted_at"]}
+            for r in conn.execute(
+                "SELECT entity_key, deleted_at FROM sync_tombstones WHERE entity_type = 'link'"
+            ).fetchall()
+        ]
+        media_contents = [
+            dict(r)
+            for r in conn.execute("SELECT * FROM media_contents ORDER BY updated_at DESC, id DESC").fetchall()
+        ]
+        wrong_questions = []
+        for r in conn.execute("SELECT * FROM wrong_questions ORDER BY id DESC LIMIT 200").fetchall():
+            item = dict(r)
+            try:
+                item["options"] = json.loads(item.get("options_json") or "[]")
+            except Exception:
+                item["options"] = []
+            wrong_questions.append(item)
+
+    archive_index = _collect_archive_index()
 
     sync_data = {
         "schema_version": 1,
@@ -138,12 +196,17 @@ def export_sync_package(payload: ExportSyncPayload):
         "deleted_talks": deleted_talks,
         "deleted_reminders": deleted_reminders,
         "deleted_employment": deleted_employment,
+        "deleted_media": deleted_media,
+        "deleted_links": deleted_links,
         "talks": talks,
         "reminders": reminders,
         "employment": employment,
+        "media_contents": media_contents,
         "links": links,
         "daily_news": news,
         "latest_quiz": latest_quiz,
+        "wrong_questions": wrong_questions,
+        "archive_index": archive_index,
     }
 
     encrypted_bytes = encrypt_sync_package(sync_data, pwd, source="desktop")
@@ -185,7 +248,11 @@ async def merge_sync_package(
         "employment_added": 0,
         "employment_updated": 0,
         "employment_deleted": 0,
+        "media_added": 0,
+        "media_updated": 0,
+        "media_deleted": 0,
         "links_added": 0,
+        "wrong_added": 0,
         "snapshot": snap_name,
         "source": dec["envelope"].get("source", "mobile"),
         "exported_at": dec["envelope"].get("exported_at", ""),
@@ -530,12 +597,98 @@ async def merge_sync_package(
                     )
                     stats["employment_updated"] += 1
 
-        # 5. 补充合并常用链接
+        # 5. 合并自媒体内容（小红书与公众号）及删除墓碑
+        for d in data.get("deleted_media") or []:
+            uid_key = str(d.get("sync_uid", "")).strip()
+            del_ts = str(d.get("deleted_at", "")).strip() or datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            if not uid_key:
+                continue
+            record_tombstone(conn, "media", uid_key, del_ts)
+            row = conn.execute("SELECT id, updated_at, created_at FROM media_contents WHERE sync_uid = ?", (uid_key,)).fetchone()
+            if row:
+                local_ts = str(row["updated_at"] or row["created_at"] or "")
+                if not local_ts or del_ts >= local_ts:
+                    conn.execute("DELETE FROM media_contents WHERE id = ?", (row["id"],))
+                    stats["media_deleted"] += 1
+
+        media_tombstones = {
+            r["entity_key"]: r["deleted_at"]
+            for r in conn.execute("SELECT entity_key, deleted_at FROM sync_tombstones WHERE entity_type = 'media'").fetchall()
+        }
+        for m in data.get("media_contents") or []:
+            title = str(m.get("title", "")).strip()
+            if not title:
+                continue
+            muid = str(m.get("sync_uid") or "").strip() or uuid.uuid4().hex
+            incoming_ts = str(m.get("updated_at") or m.get("created_at") or "")
+            mt = media_tombstones.get(muid)
+            if mt and (not incoming_ts or incoming_ts <= mt):
+                continue
+            if mt and incoming_ts > mt:
+                clear_tombstone(conn, "media", muid)
+                media_tombstones.pop(muid, None)
+            existing = conn.execute("SELECT * FROM media_contents WHERE sync_uid = ?", (muid,)).fetchone()
+            if not existing:
+                conn.execute(
+                    """
+                    INSERT INTO media_contents (
+                        platform, title, topic_tag, status, publish_date, content_md,
+                        views, likes, collects, comments, fans_gained, notes, sync_uid, updated_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        m.get("platform", "xiaohongshu"), title, m.get("topic_tag", ""),
+                        m.get("status", "idea"), m.get("publish_date", ""), m.get("content_md", ""),
+                        int(m.get("views") or 0), int(m.get("likes") or 0),
+                        int(m.get("collects") or 0), int(m.get("comments") or 0),
+                        int(m.get("fans_gained") or 0), m.get("notes", ""), muid,
+                        incoming_ts or datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                    ),
+                )
+                stats["media_added"] += 1
+            else:
+                local_ts = str(existing["updated_at"] or existing["created_at"] or "")
+                if incoming_ts and incoming_ts > local_ts:
+                    conn.execute(
+                        """
+                        UPDATE media_contents SET
+                            platform=?, title=?, topic_tag=?, status=?, publish_date=?, content_md=?,
+                            views=?, likes=?, collects=?, comments=?, fans_gained=?, notes=?, updated_at=?
+                        WHERE id=?
+                        """,
+                        (
+                            m.get("platform", existing["platform"]), title, m.get("topic_tag", existing["topic_tag"]),
+                            m.get("status", existing["status"]), m.get("publish_date", existing["publish_date"]),
+                            m.get("content_md", existing["content_md"]),
+                            int(m.get("views") or 0), int(m.get("likes") or 0),
+                            int(m.get("collects") or 0), int(m.get("comments") or 0),
+                            int(m.get("fans_gained") or 0), m.get("notes", existing["notes"]),
+                            incoming_ts, existing["id"],
+                        ),
+                    )
+                    stats["media_updated"] += 1
+
+        # 6. 合并常用链接（支持新增、更新与删除墓碑）
+        for dl in data.get("deleted_links") or []:
+            durl = str(dl.get("url", "")).strip()
+            del_ts = str(dl.get("deleted_at", "")).strip() or datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            if durl:
+                record_tombstone(conn, "link", durl, del_ts)
+                conn.execute("DELETE FROM quick_links WHERE url = ?", (durl,))
+        link_tombstones = {
+            r["entity_key"]: r["deleted_at"]
+            for r in conn.execute("SELECT entity_key, deleted_at FROM sync_tombstones WHERE entity_type = 'link'").fetchall()
+        }
         for lk in data.get("links") or []:
             url = str(lk.get("url", "")).strip()
             title = str(lk.get("title", "")).strip()
             if not url or not title:
                 continue
+            if url in link_tombstones and not lk.get("updated_at"):
+                continue
+            if url in link_tombstones and str(lk.get("updated_at", "")) > link_tombstones[url]:
+                clear_tombstone(conn, "link", url)
+                link_tombstones.pop(url, None)
             exists = conn.execute("SELECT id FROM quick_links WHERE url = ?", (url,)).fetchone()
             if not exists:
                 conn.execute(
@@ -543,6 +696,47 @@ async def merge_sync_package(
                     (lk.get("category", "常用工具"), title, url, lk.get("description", ""), lk.get("icon", "Link"), int(lk.get("sort_order", 100))),
                 )
                 stats["links_added"] += 1
+            else:
+                conn.execute(
+                    "UPDATE quick_links SET category=?, title=?, description=? WHERE id=?",
+                    (lk.get("category", "常用工具"), title, lk.get("description", ""), exists["id"]),
+                )
+
+        # 7. 合并素能题库错题本与手机端答题进度
+        for wq in data.get("wrong_questions") or []:
+            q_text = str(wq.get("question", "")).strip()
+            if not q_text:
+                continue
+            exists = conn.execute("SELECT id FROM wrong_questions WHERE question = ?", (q_text,)).fetchone()
+            if not exists:
+                opts = wq.get("options") if isinstance(wq.get("options"), list) else []
+                conn.execute(
+                    """
+                    INSERT INTO wrong_questions (quiz_date, q_type, question, options_json, answer, analysis, my_answer, note)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        wq.get("quiz_date", ""), wq.get("q_type", "single_choice"), q_text,
+                        json.dumps(opts, ensure_ascii=False), wq.get("answer", ""),
+                        wq.get("analysis", ""), wq.get("my_answer", ""), wq.get("note", ""),
+                    ),
+                )
+                stats["wrong_added"] += 1
+
+        in_quiz = data.get("latest_quiz")
+        if isinstance(in_quiz, dict) and in_quiz.get("quiz_date") and isinstance(in_quiz.get("user_answers"), dict):
+            qrow = conn.execute("SELECT id, score FROM daily_quizzes WHERE quiz_date = ?", (in_quiz["quiz_date"],)).fetchone()
+            in_score = int(in_quiz.get("score") if in_quiz.get("score") is not None else -1)
+            if qrow and in_score >= 0 and (qrow["score"] is None or int(qrow["score"]) < 0):
+                conn.execute(
+                    "UPDATE daily_quizzes SET user_answers_json = ?, score = ?, submitted_at = ? WHERE id = ?",
+                    (
+                        json.dumps(in_quiz["user_answers"], ensure_ascii=False),
+                        in_score,
+                        datetime.now().strftime("%Y-%m-%d %H:%M"),
+                        qrow["id"],
+                    ),
+                )
 
     return {"ok": True, "stats": stats}
 
